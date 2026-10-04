@@ -15,7 +15,8 @@ Sin build: HTML + CSS + JS vanilla a propósito, para que se abra y se lea.
 ## Ver la demo
 
 ```powershell
-python -m http.server 8080 --directory "C:\Users\joata\Escritorio\Proyectos\Mefisto CRM"
+# desde la carpeta del proyecto
+python -m http.server 8080
 # abrir http://localhost:8080
 ```
 
