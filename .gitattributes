@@ -1,0 +1,14 @@
+# Normaliza los finales de linea en el repositorio.
+#
+# Sin esto, git avisa "LF will be replaced by CRLF" en cada archivo y el diff
+# ensucia con cambios que no existen: el checkout en Windows y el commit en WSL
+# se pelean por el mismo byte.
+* text=auto eol=lf
+
+# Archivos que Windows abre en binario de verdad
+*.wav binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.mp3 binary
+*.mp4 binary
