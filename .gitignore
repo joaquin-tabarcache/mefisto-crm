@@ -1,0 +1,33 @@
+# Secretos — nunca commitear
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+
+# Node (aunque hoy la demo sea vanilla, por si alguien agrega tooling)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-lock.yaml.bak
+
+# Editores / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build y coverage
+dist/
+build/
+coverage/
+*.log
+
+# Windows: Archivos Thumbs/Desktop temporales
+~$*
+desktop.ini
