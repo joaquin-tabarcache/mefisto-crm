@@ -7,7 +7,7 @@
 
 ## 1. Executive Summary & Architectural Philosophy
 
-Mefisto CRM (`ΜΕΦΙΣΤΟ`) is an enterprise-grade Customer Relationship Management platform engineered to unify high-velocity sales pipelines ("Ágora"), customer 360 registries ("Templo"), and predictive analytical forecasting ("Oráculo"). 
+Mefisto CRM is an enterprise-grade Customer Relationship Management platform engineered to unify high-velocity sales pipelines (Pipeline Context), customer 360 registries (Customer Context), and predictive analytical forecasting (Analytics & Reporting Context).
 
 Designed under the synthesis of **Strategic Domain-Driven Design (DDD)**, **Hexagonal Architecture (Ports and Adapters)**, and **Event-Driven CQRS**, this architecture balances the rapid delivery requirements of early stages with a resilient, decoupled trajectory toward distributed microservices.
 
@@ -34,10 +34,10 @@ flowchart TD
 
         subgraph BoundedContexts["Isolated Bounded Contexts (Hexagonal Core)"]
             BC_IAM["IAM & Tenancy Context"]
-            BC_Pipeline["Pipeline & Deals Context (Ágora)"]
-            BC_Customer["Customer 360 Context (Templo)"]
+            BC_Pipeline["Pipeline & Deals Context"]
+            BC_Customer["Customer 360 Context"]
             BC_Activity["Activity & Engagements Context"]
-            BC_Oracle["Analytics & Forecasting Context (Oráculo)"]
+            BC_Analytics["Analytics & Reporting Context"]
         end
 
         AppServices --> BoundedContexts
@@ -60,8 +60,8 @@ flowchart TD
     subgraph AsyncEventPipeline["Asynchronous Event Spine"]
         PostgresMaster -->|WAL / Debezium CDC or Poller| OutboxCDC["Outbox Worker (At-Least-Once Delivery)"]
         OutboxCDC --> EventBus["Message Broker (Kafka / RabbitMQ / Cloud PubSub)"]
-        EventBus --> OracleConsumer["Oracle Projection Consumer"]
-        OracleConsumer -->|Materialized Read Views| PostgresReplica
+        EventBus --> AnalyticsConsumer["Analytics Projection Consumer"]
+        AnalyticsConsumer -->|Materialized Read Views| PostgresReplica
     end
 
     subgraph ObservabilityStack["Observability & Telemetry"]
@@ -90,7 +90,7 @@ classDiagram
     }
 
     class CustomerContext {
-        <<Templo>>
+        <<Customer 360>>
         +Account
         +Contact
         +CustomerHealthScore
@@ -98,24 +98,24 @@ classDiagram
     }
 
     class PipelineContext {
-        <<Ágora>>
+        <<Sales Pipeline>>
         +Pipeline
-        +Stage (Prospección, Ofrenda, Juicio, Panteón)
+        +Stage (Prospección, Negociación, Propuesta, Cierre / Ganados)
         +Deal
         +DealValue
         +LossReason
     }
 
     class ActivityContext {
-        <<Hermes>>
+        <<Activity>>
         +Interaction
         +Note
         +ScheduledTask
         +AuditTrail
     }
 
-    class OracleContext {
-        <<Oráculo>>
+    class AnalyticsContext {
+        <<Analytics & Reporting>>
         +PipelineSnapshot
         +WinProbabilityScore
         +ForecastProjection
@@ -126,24 +126,24 @@ classDiagram
     IAMContext --> PipelineContext : Upstream
     CustomerContext --> PipelineContext : Customer Reference (Id Only)
     PipelineContext --> ActivityContext : Entity Aggregate ID Link
-    PipelineContext --> OracleContext : Downstream via Domain Events
-    CustomerContext --> OracleContext : Downstream via Domain Events
+    PipelineContext --> AnalyticsContext : Downstream via Domain Events
+    CustomerContext --> AnalyticsContext : Downstream via Domain Events
 ```
 
 ### 3.1 Bounded Context Definitions
 
 | Bounded Context | Ubiquitous Language Highlights | Core Responsibilities | Invariants & Business Rules |
 | :--- | :--- | :--- | :--- |
-| **Identity & Access Management (IAM)** | `Tenant`, `Principal`, `Archon` (SuperAdmin), `Strategos` (Manager), `Hoplite` (Agent), `PermissionScope` | Tenant isolation, authentication, session tokens, cryptographic verification, RBAC rules. | A user cannot access resources across multiple tenants without explicit multi-tenant token switching. |
-| **Sales Pipeline & Deals ("Ágora")** | `Pipeline`, `Stage`, `Deal`, `Tribute/Offering` (Proposal), `Judgment` (Negotiation), `Pantheon` (Won/Lost) | Lead progression, stage transitions, deal probability, pipeline velocity, SLA thresholds. | A deal cannot transition to *Pantheon (Won)* without a verified currency value and an assigned active Account. Transition to *Lost* mandates a structured `LossReason`. |
-| **Customer 360 ("Templo")** | `Account`, `Contact`, `Tier`, `LifecycleStage`, `SanctuaryRecord` | Enterprise accounts, individual contacts, hierarchical ownership, profile deduplication. | An Account must maintain at least one Primary Contact. Tax/Corporate IDs must be unique per tenant. |
-| **Activity & Engagements ("Hermes")** | `Interaction`, `Touchpoint`, `OmnichannelFeed`, `Task` | Call logs, email sync, meeting notes, tasks, timeline aggregation across deals and accounts. | Interaction records are append-only. Edits produce an immutable audit trail entry. |
-| **Analytics & Forecasting ("Oráculo")** | `Forecast`, `WinProbability`, `VelocityIndex`, `Snapshot`, `ChurnRisk` | Historical sales velocity, AI/ML scoring projection, automated pipeline health indicators. | Read-model only. Rebuilt asynchronously via event streaming; never updates core domain transactional state directly. |
+| **Identity & Access Management (IAM)** | `Tenant`, `Principal`, `Admin` (SuperAdmin), `SalesDirector` (Manager), `SalesRep` (Agent), `PermissionScope` | Tenant isolation, authentication, session tokens, cryptographic verification, RBAC rules. | A user cannot access resources across multiple tenants without explicit multi-tenant token switching. |
+| **Sales Pipeline & Deals** | `Pipeline`, `Stage`, `Deal`, `Proposal`, `Negotiation`, `ClosedWon`, `ClosedLost` | Lead progression, stage transitions, deal probability, pipeline velocity, SLA thresholds. | A deal cannot transition to *ClosedWon* without a verified currency value and an assigned active Account. Transition to *ClosedLost* mandates a structured `LossReason`. |
+| **Customer 360** | `Account`, `Contact`, `Tier`, `LifecycleStage`, `AuditRecord` | Enterprise accounts, individual contacts, hierarchical ownership, profile deduplication. | An Account must maintain at least one Primary Contact. Tax/Corporate IDs must be unique per tenant. |
+| **Activity & Engagements** | `Interaction`, `Touchpoint`, `ActivityFeed`, `Task` | Call logs, email sync, meeting notes, tasks, timeline aggregation across deals and accounts. | Interaction records are append-only. Edits produce an immutable audit trail entry. |
+| **Analytics & Reporting** | `Forecast`, `WinProbability`, `VelocityIndex`, `Snapshot`, `ChurnRisk` | Historical sales velocity, analytical scoring projection, automated pipeline health indicators. | Read-model only. Rebuilt asynchronously via event streaming; never updates core domain transactional state directly. |
 
 ### 3.2 Context Mapping & Communication Contracts
 - **IAM to Other Contexts**: *Shared Kernel* for Tenant & User Identity Types (Value Objects: `TenantId`, `UserId`).
 - **Customer Context to Pipeline Context**: *Customer/Supplier* relationship. Pipeline references Customers strictly via immutable value identifiers (`AccountId`, `ContactId`). Direct relational database Foreign Keys across schema boundaries are disallowed.
-- **Pipeline to Oracle Context**: *Published Language* via asynchronous Domain Events. Oracle consumes events through an **Anti-Corruption Layer (ACL)**, converting external domain events into normalized analytical projection models.
+- **Pipeline to Analytics Context**: *Published Language* via asynchronous Domain Events. Analytics consumes events through an **Anti-Corruption Layer (ACL)**, converting external domain events into normalized analytical projection models.
 
 ---
 
@@ -160,7 +160,7 @@ src/modules/pipeline/
 │   │   └── value-objects/
 │   │       ├── deal-id.vo.ts
 │   │       ├── monetary-value.vo.ts
-│   │       └── stage-type.vo.ts    # Prospección, Ofrenda, Juicio, Panteón
+│   │       └── stage-type.vo.ts    # Prospección, Negociación, Propuesta, Cierre / Ganados
 │   ├── events/
 │   │   ├── deal-created.event.ts
 │   │   ├── deal-stage-moved.event.ts
@@ -222,23 +222,23 @@ Mefisto CRM starts as a **Modular Monolith** executed within a unified runtime c
 flowchart LR
     subgraph Phase1["Phase 1: Strict Modular Monolith"]
         Runtime["Single Process Monolith"]
-        DBSchema["PostgreSQL (Isolated Schemas: iam, agora, templo, oraculo)"]
+        DBSchema["PostgreSQL (Isolated Schemas: iam, pipeline, customer, analytics)"]
         InProcBus["In-Memory Mediator & Transactional Outbox"]
     end
 
     subgraph Phase2["Phase 2: Asynchronous Decoupling"]
         Runtime2["Monolith Runtime"]
         Kafka["External Broker (Kafka / RabbitMQ)"]
-        OracleWorker["Oracle Service (Read Engine Decoupled)"]
+        AnalyticsWorker["Analytics Service (Read Engine Decoupled)"]
         DBSchema2["PostgreSQL + Isolated Read Database"]
     end
 
     subgraph Phase3["Phase 3: Targeted Microservices"]
         APIGW["API Gateway (Envoy)"]
         SVC_IAM["IAM Microservice"]
-        SVC_Agora["Agora Pipeline Microservice"]
-        SVC_Templo["Templo Customer Microservice"]
-        SVC_Oracle["Oracle Analytical Microservice"]
+        SVC_Pipeline["Pipeline Microservice"]
+        SVC_Customer["Customer Microservice"]
+        SVC_Analytics["Analytics Microservice"]
     end
 
     Phase1 -->|High Analytical Load| Phase2
@@ -255,9 +255,9 @@ flowchart LR
 | **Deployment Independence** | Unified blue/green container deployments | Pipeline & Core decoupled from analytical rollouts | Independent zero-downtime canary pipelines |
 
 ### Isolation Rules to Guarantee Future Extraction
-1. **Schema Partitioning**: The single PostgreSQL database maintains strictly segregated logical schemas: `iam`, `pipeline_agora`, `customer_templo`, `activity_hermes`, and `oracle_bi`. Foreign keys between schemas are strictly prohibited.
+1. **Schema Partitioning**: The single PostgreSQL database maintains strictly segregated logical schemas: `iam`, `pipeline`, `customer`, `activity`, and `analytics`. Foreign keys between schemas are strictly prohibited.
 2. **Asynchronous Loose Coupling**: Cross-context state mutations occur exclusively through asynchronous domain events published via the Transactional Outbox pattern.
-3. **No In-Memory Shared State**: Memory caches (Redis) use context-prefixed keyspaces (`mefisto:agora:*`, `mefisto:templo:*`).
+3. **No In-Memory Shared State**: Memory caches (Redis) use context-prefixed keyspaces (`mefisto:pipeline:*`, `mefisto:customer:*`).
 
 ---
 
@@ -268,40 +268,40 @@ Transactional sales workflows (Write Model) prioritize strict ACID consistency, 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Strategos as Sales Manager (User)
-    participant API as Ágora HTTP Adapter
+    actor SalesDir as Sales Director (User)
+    participant API as Pipeline HTTP Adapter
     participant CmdHandler as MoveDealStage Command Handler
     participant Aggregate as Deal Aggregate Root
-    participant DB as PostgreSQL (agora schema)
+    participant DB as PostgreSQL (pipeline schema)
     participant Outbox as Transactional Outbox Table
     participant CDC as Outbox Worker (Debezium/Worker)
     participant Broker as Event Broker (RabbitMQ/Kafka)
-    participant OracleSub as Oracle Projection Consumer
-    participant ReadDB as PostgreSQL (oracle_bi schema)
+    participant AnalyticsSub as Analytics Projection Consumer
+    participant ReadDB as PostgreSQL (analytics schema)
     participant Redis as Redis L2 Cache
 
-    Strategos->>API: PATCH /api/v1/deals/{id}/stage { "newStage": "PANTEON_WON" }
+    SalesDir->>API: PATCH /api/v1/deals/{id}/stage { "newStage": "CLOSED_WON" }
     API->>CmdHandler: Execute(MoveDealStageCommand)
-    CmdHandler->>Aggregate: TransitionToStage(Stage.PANTEON_WON)
+    CmdHandler->>Aggregate: TransitionToStage(Stage.CLOSED_WON)
     Aggregate->>Aggregate: ValidateInvariants()
     Aggregate-->>CmdHandler: Return DealMovedStageDomainEvent
     
     rect rgb(20, 25, 35)
         Note over CmdHandler,Outbox: Atomic Transaction (Single DB Commit)
-        CmdHandler->>DB: UPDATE agora.deals SET stage = 'PANTEON_WON'...
-        CmdHandler->>Outbox: INSERT INTO agora.outbox (event_type, payload, correlation_id)
+        CmdHandler->>DB: UPDATE pipeline.deals SET stage = 'CLOSED_WON'...
+        CmdHandler->>Outbox: INSERT INTO pipeline.outbox (event_type, payload, correlation_id)
     end
 
     CmdHandler-->>API: Command Acknowledged (200 OK)
-    API-->>Strategos: Updated Deal Representation
+    API-->>SalesDir: Updated Deal Representation
 
     CDC->>Outbox: Read uncommitted outbox rows
     CDC->>Broker: Publish 'DealStageMovedEvent'
     CDC->>Outbox: Mark row as PUBLISHED
 
-    Broker->>OracleSub: Consume 'DealStageMovedEvent'
-    OracleSub->>ReadDB: UPSERT INTO oracle_bi.pipeline_funnel_summary
-    OracleSub->>Redis: Invalidate keys: 'oracle:tenant_123:forecast:*'
+    Broker->>AnalyticsSub: Consume 'DealStageMovedEvent'
+    AnalyticsSub->>ReadDB: UPSERT INTO analytics.pipeline_funnel_summary
+    AnalyticsSub->>Redis: Invalidate keys: 'mefisto:prod:ten_alturacapital_0182:analytics:forecast:*'
 ```
 
 ### Event Schema Standard (CloudEvents 1.0 Compliant)
@@ -310,25 +310,26 @@ sequenceDiagram
 {
   "specversion": "1.0",
   "id": "e89c3b88-5c21-4f01-9f93-c46b5a3bb45f",
-  "source": "/mefisto/pipeline-agora",
+  "source": "/mefisto/pipeline",
   "type": "com.mefisto.pipeline.deal.stage-moved",
   "datacontenttype": "application/json",
   "time": "2026-10-04T15:30:00.000Z",
-  "tenantid": "ten_olympus_0182",
+  "tenantid": "ten_alturacapital_0182",
   "correlationid": "req_88192a0e-bc44-42b1",
   "data": {
     "dealId": "del_01j98ab7z",
-    "previousStage": "JUICIO_NEGOTIATION",
-    "newStage": "PANTEON_WON",
+    "previousStage": "NEGOTIATION",
+    "newStage": "CLOSED_WON",
     "monetaryValue": {
       "amount": 75000.00,
       "currency": "EUR"
     },
-    "ownerId": "usr_hoplite_04",
+    "ownerId": "usr_salesrep_04",
     "closedAt": "2026-10-04T15:29:58.120Z",
     "metadata": {
+      "clientName": "Altura Capital",
       "timeInFunnelDays": 14.5,
-      "competitorDisplaced": "OlympusCRM"
+      "competitorDisplaced": "Centinela Analytics"
     }
   }
 }
@@ -343,17 +344,17 @@ Isolation is achieved using **Row-Level Security (RLS)** coupled with runtime se
 
 ```sql
 -- Logical Schema Definition
-CREATE SCHEMA IF NOT EXISTS agora;
-CREATE SCHEMA IF NOT EXISTS templo;
-CREATE SCHEMA IF NOT EXISTS oracle_bi;
+CREATE SCHEMA IF NOT EXISTS pipeline;
+CREATE SCHEMA IF NOT EXISTS customer;
+CREATE SCHEMA IF NOT EXISTS analytics;
 
 -- Enforce UUID v7 or ULID for sortable identity keys
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ==========================================================
--- ÁGORA SCHEMA: DEALS TABLE
+-- PIPELINE SCHEMA: DEALS TABLE
 -- ==========================================================
-CREATE TABLE agora.deals (
+CREATE TABLE pipeline.deals (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id VARCHAR(64) NOT NULL,
     account_id UUID NOT NULL,
@@ -371,24 +372,24 @@ CREATE TABLE agora.deals (
 );
 
 -- Row Level Security Configuration
-ALTER TABLE agora.deals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE agora.deals FORCE ROW LEVEL SECURITY;
+ALTER TABLE pipeline.deals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pipeline.deals FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY tenant_isolation_deals ON agora.deals
+CREATE POLICY tenant_isolation_deals ON pipeline.deals
     FOR ALL
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
 
 -- High Performance Indexing Strategies
-CREATE INDEX idx_deals_tenant_stage ON agora.deals(tenant_id, stage) WHERE deleted_at IS NULL;
-CREATE INDEX idx_deals_tenant_owner ON agora.deals(tenant_id, owner_id) WHERE deleted_at IS NULL;
-CREATE INDEX idx_deals_created_at_brin ON agora.deals USING BRIN(created_at);
-CREATE INDEX idx_deals_metadata_gin ON agora.deals USING GIN(metadata);
+CREATE INDEX idx_deals_tenant_stage ON pipeline.deals(tenant_id, stage) WHERE deleted_at IS NULL;
+CREATE INDEX idx_deals_tenant_owner ON pipeline.deals(tenant_id, owner_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_deals_created_at_brin ON pipeline.deals USING BRIN(created_at);
+CREATE INDEX idx_deals_metadata_gin ON pipeline.deals USING GIN(metadata);
 
 -- ==========================================================
--- TEMPLO SCHEMA: CUSTOMER ACCOUNTS WITH FULL-TEXT SEARCH
+-- CUSTOMER SCHEMA: ACCOUNTS WITH FULL-TEXT SEARCH
 -- ==========================================================
-CREATE TABLE templo.accounts (
+CREATE TABLE customer.accounts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id VARCHAR(64) NOT NULL,
     name VARCHAR(255) NOT NULL,
@@ -403,21 +404,21 @@ CREATE TABLE templo.accounts (
     deleted_at TIMESTAMPTZ NULL
 );
 
-ALTER TABLE templo.accounts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE templo.accounts FORCE ROW LEVEL SECURITY;
+ALTER TABLE customer.accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE customer.accounts FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY tenant_isolation_accounts ON templo.accounts
+CREATE POLICY tenant_isolation_accounts ON customer.accounts
     FOR ALL
     USING (tenant_id = current_setting('app.current_tenant_id', true))
     WITH CHECK (tenant_id = current_setting('app.current_tenant_id', true));
 
-CREATE INDEX idx_accounts_fts ON templo.accounts USING GIN(search_vector);
-CREATE INDEX idx_accounts_tenant_domain ON templo.accounts(tenant_id, domain) WHERE deleted_at IS NULL;
+CREATE INDEX idx_accounts_fts ON customer.accounts USING GIN(search_vector);
+CREATE INDEX idx_accounts_tenant_domain ON customer.accounts(tenant_id, domain) WHERE deleted_at IS NULL;
 
 -- ==========================================================
 -- TRANSACTIONAL OUTBOX TABLE FOR AT-LEAST-ONCE DELIVERY
 -- ==========================================================
-CREATE TABLE agora.outbox (
+CREATE TABLE pipeline.outbox (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id VARCHAR(64) NOT NULL,
     aggregate_type VARCHAR(64) NOT NULL,
@@ -431,7 +432,7 @@ CREATE TABLE agora.outbox (
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
 );
 
-CREATE INDEX idx_outbox_pending ON agora.outbox (created_at) WHERE status = 'PENDING';
+CREATE INDEX idx_outbox_pending ON pipeline.outbox (created_at) WHERE status = 'PENDING';
 ```
 
 ### 7.2 Redis Tiering Architecture & Patterns
@@ -453,7 +454,7 @@ flowchart TD
 ```
 
 1. **Key Naming Convention**: `mefisto:{env}:{tenant_id}:{context}:{resource}:{id}`  
-   *Example*: `mefisto:prod:ten_olympus:agora:deal_summary:del_01j98ab7z`
+   *Example*: `mefisto:prod:ten_alturacapital:pipeline:deal_summary:del_01j98ab7z`
 2. **Distributed Locking**: Stage transitions and currency ledger calculations acquire a distributed lock with 5-second auto-expiration to prevent race conditions during concurrent updates.
 3. **Cache Invalidation Policy**: Event-driven invalidation. Modifying a deal triggers an outbox event, and consumer workers issue pipeline-targeted cache evictions (`DEL` or sliding TTL zeroing).
 
@@ -474,7 +475,7 @@ Mefisto CRM exposes an enterprise-grade RESTful API built against the **OpenAPI 
 ```yaml
 openapi: 3.1.0
 info:
-  title: Mefisto CRM Core API — Ágora Pipeline
+  title: Mefisto CRM Core API — Sales Pipeline
   version: 1.0.0
   description: Public API specification for Deal management and Stage movement in Mefisto CRM.
 servers:
@@ -551,11 +552,11 @@ components:
       properties:
         targetStage:
           type: string
-          enum: [PROSPECCION, OFRENDA_NEGOCIACION, JUICIO_CIERRE, PANTEON_WON, PANTEON_LOST]
+          enum: [PROSPECCION, NEGOCIACION, PROPUESTA, CIERRE_GANADO, CIERRE_PERDIDO]
         lossReason:
           type: string
           nullable: true
-          description: Required if targetStage is PANTEON_LOST.
+          description: Required if targetStage is CIERRE_PERDIDO.
         closedNotes:
           type: string
           maxLength: 1000
@@ -644,14 +645,14 @@ Tokens are signed via asymmetric RS256 algorithms. Public keys are rotated via s
   "iss": "https://auth.mefistocrm.com",
   "sub": "usr_99812401",
   "aud": "https://api.mefistocrm.internal",
-  "tenant_id": "ten_olympus_0182",
-  "email": "archon@olympus.org",
-  "roles": ["STRATEGOS"],
+  "tenant_id": "ten_alturacapital_0182",
+  "email": "admin@alturacapital.com",
+  "roles": ["SALES_DIRECTOR"],
   "permissions": [
     "deals:read",
     "deals:write",
     "deals:transition",
-    "oracle:read_forecasts",
+    "analytics:read_forecasts",
     "accounts:read"
   ],
   "exp": 1791129600,
@@ -659,15 +660,15 @@ Tokens are signed via asymmetric RS256 algorithms. Public keys are rotated via s
 }
 ```
 
-### 9.2 Role Hierarchy Matrix (Ancient Greek Nomenclature)
+### 9.2 Role Hierarchy Matrix (Enterprise RBAC Roles)
 
 | Role | Domain Title | Permissions & Scope |
 | :--- | :--- | :--- |
-| **Archon** | Super Administrator / Tenant Owner | Full tenant configuration, billing management, user provisioning, audit log retrieval, custom field schema definitions. |
-| **Strategos** | Sales Director / Pipeline Manager | Global pipeline access within tenant, quota assignment, Oracle forecasting insight access, stage override authorities. |
-| **Hoplite** | Sales Representative / Account Exec | Read/write access restricted to owned accounts, assigned deals, and personal activity logs. |
-| **Hermes** | Integration / Service Principal | Scoped machine-to-machine access via Client Credentials grant (e.g. ERP sync, Telephony, WhatsApp/Email webhooks). |
-| **Oracle Observer** | Read-Only Auditor / Stakeholder | View-only permissions across deals, accounts, and aggregate financial metrics. Zero write access. |
+| **Tenant Admin** | Super Administrator / Tenant Owner | Full tenant configuration, billing management, user provisioning, audit log retrieval, custom field schema definitions. |
+| **Sales Director** | Sales Director / Pipeline Manager | Global pipeline access within tenant, quota assignment, analytics forecasting insight access, stage override authorities. |
+| **Sales Representative** | Sales Representative / Account Exec | Read/write access restricted to owned accounts, assigned deals, and personal activity logs. |
+| **Integration Service** | Integration / Service Principal | Scoped machine-to-machine access via Client Credentials grant (e.g. ERP sync, Telephony, WhatsApp/Email webhooks). |
+| **Auditor / Observer** | Read-Only Auditor / Stakeholder | View-only permissions across deals, accounts, and aggregate financial metrics. Zero write access. |
 
 ---
 
@@ -697,9 +698,9 @@ Every log line must include contextual diagnostic data. Raw text logging is reje
   "level": "WARN",
   "message": "High pipeline stage residency detected for deal aggregate",
   "context": {
-    "module": "agora_pipeline",
-    "tenant_id": "ten_olympus_0182",
-    "user_id": "usr_hoplite_04",
+    "module": "pipeline",
+    "tenant_id": "ten_alturacapital_0182",
+    "user_id": "usr_salesrep_04",
     "correlation_id": "req_88192a0e-bc44-42b1",
     "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
     "span_id": "00f067aa0ba902b7",
@@ -715,8 +716,8 @@ Every log line must include contextual diagnostic data. Raw text logging is reje
    - Inbound HTTP Requests: Max 5000ms.
    - Internal Database Queries: Statement timeout set to 2000ms.
    - Redis Queries: Max 200ms timeout with graceful degradation to database read-replicas.
-3. **Dead Letter Queues (DLQ)**: Poison event messages retry 3 times with exponential backoff and randomized jitter before routing to `agora.events.dlq` for operator investigation.
-4. **Graceful Degradation**: If the Oracle Analytics engine fails or falls behind, the core Ágora Kanban pipeline remains fully functional; analytical widgets gracefully display cached or estimated metrics.
+3. **Dead Letter Queues (DLQ)**: Poison event messages retry 3 times with exponential backoff and randomized jitter before routing to `pipeline.events.dlq` for operator investigation.
+4. **Graceful Degradation**: If the Analytics engine fails or falls behind, the core Kanban pipeline remains fully functional; analytical widgets gracefully display cached or estimated metrics.
 
 ---
 
@@ -734,7 +735,7 @@ Early-stage architectural planning for Mefisto CRM faced pressure to deploy inde
 
 #### Decision
 We will build Mefisto CRM as a **Modular Monolith** in a single deployable runtime, organized into strictly decoupled Bounded Contexts. To ensure absolute data isolation:
-- A single PostgreSQL cluster will be used, but each bounded context is assigned an isolated database schema (`iam`, `agora`, `templo`, `oracle_bi`).
+- A single PostgreSQL cluster will be used, but each bounded context is assigned an isolated database schema (`iam`, `pipeline`, `customer`, `analytics`).
 - Foreign keys between distinct schemas are **strictly forbidden**.
 - Inter-module communication within the process occurs via an in-memory mediator pattern or asynchronous domain events.
 - Direct module-to-module internal table queries are strictly blocked.
@@ -745,23 +746,23 @@ We will build Mefisto CRM as a **Modular Monolith** in a single deployable runti
 
 ---
 
-### ADR-002: CQRS with Transactional Outbox Pattern for Oracle Analytics Projections
+### ADR-002: CQRS with Transactional Outbox Pattern for Analytics Read Projections
 
 #### Status
 **ACCEPTED**
 
 #### Context
 Mefisto CRM features two fundamentally distinct database access profiles:
-1. **Ágora Pipeline**: High-frequency, transactional, low-latency writes (moving deals, logging activities, updating stages).
-2. **Oráculo Analytics**: Heavy aggregation queries (sales funnels, historical conversion rates, win/loss probabilities, predictive velocity) requiring multi-table scans across large time horizons.
+1. **Pipeline Module**: High-frequency, transactional, low-latency writes (moving deals, logging activities, updating stages).
+2. **Analytics & Reporting Module**: Heavy aggregation queries (sales funnels, historical conversion rates, win/loss probabilities, predictive velocity) requiring multi-table scans across large time horizons.
 Running analytical aggregations directly against transactional OLTP tables causes lock contention, degraded write latency, and violates context boundaries.
 
 #### Decision
 We adopt **Command Query Responsibility Segregation (CQRS)**:
-- The Write Model (Commands) processes mutations within the `agora` and `templo` schemas.
+- The Write Model (Commands) processes mutations within the `pipeline` and `customer` schemas.
 - Domain state changes emit Domain Events written atomically to an `outbox` table within the same ACID database transaction.
 - An Outbox CDC Worker publishes events to an asynchronous message spine.
-- The `oracle_bi` context consumes these events to asynchronously populate pre-computed read projections and materialized views optimized for the frontend analytics panel.
+- The `analytics` context consumes these events to asynchronously populate pre-computed read projections and materialized views optimized for the frontend analytics panel.
 
 #### Consequences
 - **Positive**: Read queries in the analytics engine run sub-50ms without degrading transactional pipeline operations; analytical schemas can be refactored or moved to a dedicated OLAP/data lake without affecting core CRM mechanics.
@@ -775,7 +776,7 @@ We adopt **Command Query Responsibility Segregation (CQRS)**:
 **ACCEPTED**
 
 #### Context
-As a multi-tenant B2B CRM, Mefisto CRM handles proprietary and confidential sales pipeline data. Accidental data leakage between competitors using the platform would be catastrophic. We evaluated three tenancy models:
+As a multi-tenant B2B CRM, Mefisto CRM handles proprietary and confidential sales pipeline data for clients such as Norte Logística, Altura Capital, Vital Health, and Núcleo Tech Systems. Accidental data leakage between competitors using the platform would be catastrophic. We evaluated three tenancy models:
 1. Database-per-tenant: Highest isolation, but unsustainable operational overhead and migration costs for thousands of small-to-medium clients.
 2. Application-filtered queries (`WHERE tenant_id = x` in every query): High risk of developer error or missed filter resulting in security breaches.
 3. Schema-per-tenant: Complex schema management, migrations scale linearly with tenant count.
@@ -796,7 +797,7 @@ We mandate **PostgreSQL Row-Level Security (RLS)** in a shared database schema:
 
 To ensure ongoing architectural compliance during implementation, automated checks must enforce:
 - [ ] **Dependency Rule Check**: Domain models must not import any modules from `infrastructure/`, `application/`, or external frameworks (`@nestjs`, `express`, `typeorm`, etc.).
-- [ ] **Cross-Schema Query Check**: Zero SQL joins across logical database schemas (`agora.*` joined with `templo.*` must trigger a linter/build failure).
+- [ ] **Cross-Schema Query Check**: Zero SQL joins across logical database schemas (`pipeline.*` joined with `customer.*` must trigger a linter/build failure).
 - [ ] **Outbox Pattern Check**: Every state-mutating command handler must produce an accompanying outbox event entry within the same database transaction.
 - [ ] **RLS Validation**: Every newly created table must have `FORCE ROW LEVEL SECURITY` and a verified tenant isolation policy.
 - [ ] **OpenAPI Sync**: Automated contract tests verifying API responses match the OpenAPI 3.1 specification via Dredd or Prism.
