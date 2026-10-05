@@ -23,14 +23,10 @@
        ======================================================================== -->
   <header class="site-header" role="banner">
     <div class="header-inner">
-      <div style="display: flex; align-items: center; gap: 0.5rem;">
-        <a href="#" class="brand" aria-label="MEFISTO CRM - Inicio">
-          <span class="monogram">M.</span>
-          <span class="brand-name">MEFISTO</span>
-        </a>
-        <!-- Bencho EyeTracker Mascot (Ball Shape, 44px) -->
-        <div id="eye-tracker-mascot" class="bencho-eyetracker-slot"></div>
-      </div>
+      <a href="#" class="brand" aria-label="MEFISTO CRM - Inicio">
+        <span class="monogram">M.</span>
+        <span class="brand-name">MEFISTO</span>
+      </a>
 
       <nav class="nav-links" role="navigation" aria-label="Navegación principal">
         <a href="#pipeline" class="nav-link active">Pipeline</a>
@@ -40,20 +36,7 @@
       </nav>
 
       <div class="header-right">
-        <!-- Bencho Sound Mute Toggle -->
-        <button id="sound-toggle" class="sound-toggle-btn" aria-label="Silenciar o activar sonidos" title="Alternar audio interactivo">
-          <svg id="sound-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          </svg>
-          <svg id="sound-icon-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
-          </svg>
-        </button>
-
-        <!-- Micro-interacción #1: Switch de Tema Claro/Oscuro -->
+        <!-- Switch de Tema Claro/Oscuro -->
         <button id="theme-toggle" class="theme-toggle-btn" aria-label="Cambiar tema de color" title="Alternar tema claro/oscuro">
           <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="5"></circle>
@@ -97,21 +80,21 @@
           </div>
         </div>
 
-        <!-- Micro-interacción: Tilt en Cards de Métricas -->
+        <!-- Métricas Principales de Rendimiento -->
         <div class="metrics-row" role="region" aria-label="Métricas Principales de Rendimiento">
-          <div class="metric-box tilt-card">
+          <div class="metric-box">
             <div class="metric-label">MRR Proyectado</div>
             <div id="mrr-metric" class="metric-val">€44,500</div>
             <div class="metric-delta">+18.4% vs mes anterior</div>
           </div>
 
-          <div class="metric-box tilt-card">
+          <div class="metric-box">
             <div class="metric-label">Deals Activos</div>
             <div id="active-deals-metric" class="metric-val">6</div>
             <div class="metric-delta">En curso comercial</div>
           </div>
 
-          <div class="metric-box tilt-card">
+          <div class="metric-box">
             <div class="metric-label">Tasa de Cierre</div>
             <div id="win-rate-metric" class="metric-val">75.0%</div>
             <div class="metric-delta">Cerrados ganados</div>
@@ -119,7 +102,30 @@
         </div>
       </div>
 
-      </div>
+      <!-- Bloque Editorial HUD (Propuesta 04) para balancear el Hero sin canvas -->
+      <aside class="hero-aside-hud" aria-label="Panel de especificación y disciplina de pipeline">
+        <div class="hud-frame">
+          <div class="hud-top">
+            <span>SYS.SPEC // 2026.4</span>
+            <span class="hud-status-badge">ACTIVO</span>
+          </div>
+          <div class="hud-graphic">
+            <svg viewBox="0 0 160 160" width="120" height="120" stroke="var(--blue)" fill="none" stroke-width="1" aria-hidden="true">
+              <circle cx="80" cy="80" r="75" stroke-dasharray="2 4" opacity="0.6"/>
+              <circle cx="80" cy="80" r="50"/>
+              <rect x="45" y="45" width="70" height="70"/>
+              <line x1="80" y1="5" x2="80" y2="155" stroke-dasharray="4 4"/>
+              <line x1="5" y1="80" x2="155" y2="80" stroke-dasharray="4 4"/>
+              <text x="80" y="86" text-anchor="middle" font-family="var(--font-display)" font-size="20" font-weight="700" fill="var(--ink)" stroke="none">M.</text>
+            </svg>
+          </div>
+          <div class="hud-bottom">
+            <div class="hud-stat-line"><span>DISCIPLINA PIPELINE</span><strong>ESTRICTA</strong></div>
+            <div class="hud-stat-line"><span>TRAZA AUDITABLE</span><strong>CONTRATOS B2B</strong></div>
+          </div>
+        </div>
+      </aside>
+    </div>
   </section>
 
   <!-- ========================================================================
@@ -201,7 +207,7 @@
     <!-- ======================================================================
          #2 CLIENTES — TABLA EDITORIAL, BÚSQUEDA Y FILTRO
          ====================================================================== -->
-    <section id="clientes" class="container" style="padding-top: 1rem;" aria-labelledby="clientes-heading">
+    <section id="clientes" class="container" aria-labelledby="clientes-heading">
       <div class="section-header">
         <div>
           <span class="section-eyebrow">#2 CLIENTES</span>
@@ -267,7 +273,7 @@
     <!-- ======================================================================
          #3 REPORTES — GRÁFICOS SVG & HEATMAP DE ACTIVIDAD
          ====================================================================== -->
-    <section id="reportes" class="container" style="padding-top: 1rem;" aria-labelledby="reportes-heading">
+    <section id="reportes" class="container" aria-labelledby="reportes-heading">
       <div class="section-header">
         <div>
           <span class="section-eyebrow">#3 REPORTES</span>
@@ -304,45 +310,26 @@
 
             <div class="heatmap-legend">
               <span>Menos actividad</span>
-              <div class="heatmap-legend-cell" style="background-color: var(--paper-subtle); border: 1px solid var(--line);"></div>
-              <div class="heatmap-legend-cell" style="background-color: rgba(35, 35, 255, 0.2);"></div>
-              <div class="heatmap-legend-cell" style="background-color: rgba(35, 35, 255, 0.45);"></div>
-              <div class="heatmap-legend-cell" style="background-color: rgba(35, 35, 255, 0.75);"></div>
-              <div class="heatmap-legend-cell" style="background-color: #2323FF;"></div>
+              <div class="heatmap-legend-cell heatmap-lvl-0"></div>
+              <div class="heatmap-legend-cell heatmap-lvl-1"></div>
+              <div class="heatmap-legend-cell heatmap-lvl-2"></div>
+              <div class="heatmap-legend-cell heatmap-lvl-3"></div>
+              <div class="heatmap-legend-cell heatmap-lvl-4"></div>
               <span>Más actividad</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Panel de Insights de Negocio -->
+      <!-- Panel de Insights de Negocio (Dinámico desde app.js — Decisión D) -->
       <div class="report-panel" style="margin-top: 1.5rem;">
         <div class="report-panel-head">
           <h3 class="report-panel-title">Observaciones Estratégicas del Pipeline</h3>
-          <span class="badge-count">3 Prioridades</span>
+          <span class="badge-count" id="insights-count-badge">3 Prioridades</span>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-          <div style="padding: 1rem; border-left: 2px solid var(--blue); background-color: var(--paper-subtle);">
-            <div style="font-weight: 600; font-size: 0.88rem; margin-bottom: 0.25rem;">Altura Capital — Cierre Inminente</div>
-            <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.45;">
-              Deal de €120,000 en etapa de Propuesta. Aprobación legal confirmada con Alejandro Vargas para la firma de contrato enterprise.
-            </p>
-          </div>
-
-          <div style="padding: 1rem; border-left: 2px solid var(--blue); background-color: var(--paper-subtle);">
-            <div style="font-weight: 600; font-size: 0.88rem; margin-bottom: 0.25rem;">Norte Logística — Alta Probabilidad</div>
-            <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.45;">
-              Propuesta técnica de €48,000 con 75% de probabilidad estimada. Reunión de validación técnica programada esta semana.
-            </p>
-          </div>
-
-          <div style="padding: 1rem; border-left: 2px solid var(--blue); background-color: var(--paper-subtle);">
-            <div style="font-weight: 600; font-size: 0.88rem; margin-bottom: 0.25rem;">Veloz Distribución & Centinela — Ingresos Asegurados</div>
-            <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.45;">
-              Dos cuentas cerradas ganadas por un total de €147,000 con acuerdos de servicio a 36 meses y pagos recurrentes asegurados.
-            </p>
-          </div>
+        <div id="strategic-insights-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+          <!-- Dinámico desde app.js -->
         </div>
       </div>
     </section>

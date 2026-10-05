@@ -331,6 +331,72 @@ h1, h2, h3, h4, .font-display {
   margin-top: 1.5rem;
 }
 
+/* Bloque Editorial HUD (Propuesta 04) para balancear el Hero */
+.hero-aside-hud {
+  flex: 0 0 280px;
+  display: flex;
+  align-items: stretch;
+}
+
+.hud-frame {
+  width: 100%;
+  border: 1px solid var(--line);
+  background-color: var(--paper-subtle);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line-light);
+  padding-bottom: 0.45rem;
+}
+
+.hud-status-badge {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.hud-graphic {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+.hud-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border-top: 1px solid var(--line-light);
+  padding-top: 0.45rem;
+}
+
+.hud-stat-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+}
+
+.hud-stat-line strong {
+  color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .hero-aside-hud {
+    display: none;
+  }
+}
+
 /* Grilla de Métricas en Estilo Grabado */
 .metrics-row {
   display: grid;
@@ -363,6 +429,8 @@ h1, h2, h3, h4, .font-display {
   color: var(--ink);
   line-height: 1.1;
   margin-bottom: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .metric-delta {
@@ -471,7 +539,7 @@ h1, h2, h3, h4, .font-display {
   flex: 1;
 }
 
-/* Micro-interacción #2: Tilt 3D sutil en Cards */
+/* Micro-elevación 2D sobria (Propuesta 05) en lugar de Tilt 3D */
 .deal-card {
   background-color: var(--card);
   border: 1px solid var(--line);
@@ -479,15 +547,19 @@ h1, h2, h3, h4, .font-display {
   padding: 1rem;
   cursor: grab;
   position: relative;
-  transform-style: preserve-3d;
-  perspective: 1000px;
-  transition: transform 0.12s ease-out, border-color 0.15s ease, box-shadow 0.15s ease;
-  will-change: transform;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .deal-card:hover {
   border-color: var(--blue);
-  box-shadow: 0 4px 14px rgba(35, 35, 255, 0.09);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(var(--ink-rgb), 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal-card:hover {
+    transform: none;
+  }
 }
 
 .deal-card:active {
@@ -498,6 +570,7 @@ h1, h2, h3, h4, .font-display {
   opacity: 0.35;
   border-style: dashed;
   border-color: var(--blue);
+  transform: none;
 }
 
 .deal-card-client {
@@ -531,12 +604,16 @@ h1, h2, h3, h4, .font-display {
   font-weight: 600;
   font-size: 0.95rem;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .deal-card-prob {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .deal-card-actions {
@@ -551,11 +628,16 @@ h1, h2, h3, h4, .font-display {
   background: var(--paper-subtle);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-size: 0.68rem;
-  padding: 0.2rem 0.45rem;
+  font-size: 0.75rem;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0.25rem 0.5rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .nav-arrow-btn:hover {
   border-color: var(--blue);
@@ -616,7 +698,8 @@ h1, h2, h3, h4, .font-display {
 
 .input-field:focus, .select-field:focus {
   border-color: var(--blue);
-  outline: none;
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
 }
 
 .editorial-table {
@@ -642,6 +725,8 @@ h1, h2, h3, h4, .font-display {
   font-size: 0.86rem;
   border-bottom: 1px solid var(--line-light);
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .editorial-table tbody tr:hover {
@@ -670,9 +755,14 @@ h1, h2, h3, h4, .font-display {
   border-color: transparent;
 }
 .status-tag.ganado {
-  background-color: #E6F0FF;
-  color: #0044CC;
+  background-color: var(--blue-light);
+  color: var(--blue);
   border-color: var(--blue);
+}
+[data-theme="dark"] .status-tag.ganado {
+  background-color: rgba(91, 91, 255, 0.16);
+  color: var(--blue);
+  border-color: rgba(91, 91, 255, 0.45);
 }
 .status-tag.inactivo {
   background-color: var(--paper-subtle);
@@ -840,11 +930,17 @@ h1, h2, h3, h4, .font-display {
   z-index: 10;
 }
 
-/* Niveles de Intensidad Heatmap */
-.heatmap-cell[data-level="1"] { background-color: rgba(35, 35, 255, 0.15); }
-.heatmap-cell[data-level="2"] { background-color: rgba(35, 35, 255, 0.35); }
-.heatmap-cell[data-level="3"] { background-color: rgba(35, 35, 255, 0.65); }
-.heatmap-cell[data-level="4"] { background-color: #2323FF; }
+/* Niveles de Intensidad Heatmap y Leyenda */
+.heatmap-cell[data-level="1"], .heatmap-lvl-1 { background-color: rgba(35, 35, 255, 0.15); }
+.heatmap-cell[data-level="2"], .heatmap-lvl-2 { background-color: rgba(35, 35, 255, 0.38); }
+.heatmap-cell[data-level="3"], .heatmap-lvl-3 { background-color: rgba(35, 35, 255, 0.68); }
+.heatmap-cell[data-level="4"], .heatmap-lvl-4 { background-color: var(--blue); }
+.heatmap-lvl-0 { background-color: var(--paper-subtle); border: 1px solid var(--line); }
+
+[data-theme="dark"] .heatmap-cell[data-level="1"], [data-theme="dark"] .heatmap-lvl-1 { background-color: rgba(91, 91, 255, 0.18); }
+[data-theme="dark"] .heatmap-cell[data-level="2"], [data-theme="dark"] .heatmap-lvl-2 { background-color: rgba(91, 91, 255, 0.42); }
+[data-theme="dark"] .heatmap-cell[data-level="3"], [data-theme="dark"] .heatmap-lvl-3 { background-color: rgba(91, 91, 255, 0.72); }
+[data-theme="dark"] .heatmap-cell[data-level="4"], [data-theme="dark"] .heatmap-lvl-4 { background-color: var(--blue); }
 
 .heatmap-legend {
   display: flex;
@@ -1146,116 +1242,10 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* ==========================================================================
-   BENCHO.DEV SUITE (EYETRACKER, ASSIGNEES, PULLTOREFRESH, SOUND CONTROLS)
+   BENCHO SUITE (ASSIGNEES, PULLTOREFRESH, SLIDETOCONFIRM)
    ========================================================================== */
 
-/* 1. Header Sound Toggle */
-.sound-toggle-btn {
-  background: var(--card);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.sound-toggle-btn:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-}
-
-.sound-toggle-btn.is-muted svg {
-  opacity: 0.45;
-}
-
-/* 2. EyeTracker Mascot (Ball Shape, 44px) */
-.bencho-eyetracker-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 0.5rem;
-}
-
-.bencho-eyetracker {
-  width: var(--mascot-size, 44px);
-  height: var(--mascot-size, 44px);
-  position: relative;
-  cursor: pointer;
-  user-select: none;
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.bencho-eyetracker:hover {
-  transform: scale(1.06);
-}
-
-.eyetracker-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.eyetracker-body {
-  fill: var(--card);
-  stroke: var(--line);
-  stroke-width: 1.5;
-  transition: fill 0.25s ease, stroke 0.25s ease;
-}
-
-.bencho-eyetracker:hover .eyetracker-body {
-  stroke: var(--blue);
-}
-
-.eye-sclera {
-  fill: var(--paper-subtle);
-  stroke: var(--line);
-  stroke-width: 0.9;
-  transform-origin: center;
-  transition: transform 0.08s ease;
-}
-
-.eye-pupil {
-  fill: var(--blue);
-  transform-origin: center;
-  will-change: transform;
-}
-
-.eye-glint {
-  fill: #FFFFFF;
-}
-
-.eyetracker-mouth {
-  stroke: var(--ink);
-  transition: stroke 0.25s ease;
-}
-
-.eyetracker-eye.is-blinking .eye-sclera {
-  transform: scaleY(0.08); /* 140ms quick blink compression */
-}
-
-.eyetracker-eye.is-blinking .eye-pupil,
-.eyetracker-eye.is-blinking .eye-glint {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bencho-eyetracker {
-    pointer-events: none;
-  }
-  .eye-pupil {
-    transform: translate(0, 0) !important;
-  }
-  .eyetracker-eye.is-blinking .eye-sclera {
-    transform: none !important;
-  }
-}
-
-/* 3. Assignees Deal Modal Component */
+/* 1. Assignees Deal Modal Component */
 .bencho-assignees {
   background: var(--paper-subtle);
   border: 1px solid var(--line);
@@ -1433,8 +1423,35 @@ h1, h2, h3, h4, .font-display {
 }
 
 @media (max-width: 768px) {
-  .nav-links {
-    display: none;
+  /* Dock de Navegación Editorial para Móvil (Propuesta 07 / B5) */
+  .site-header .nav-links {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: var(--paper);
+    border-top: 1px solid var(--line);
+    z-index: 999;
+    justify-content: space-around;
+    padding: 0.6rem 0.5rem;
+    gap: 0.25rem;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+  }
+  .site-header .nav-link {
+    font-size: 0.72rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+  }
+  .site-header .nav-link.active {
+    background-color: var(--paper-subtle);
+    color: var(--blue);
+    border: 1px solid var(--line);
+    font-weight: 600;
+  }
+  body {
+    padding-bottom: 56px;
   }
   .pipeline-grid {
     grid-template-columns: 1fr;

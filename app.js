@@ -385,36 +385,7 @@ function setupThemeToggle() {
 }
 
 // ============================================================================
-// 5. MICRO-INTERACCIÓN #2: TILT 3D SUTIL EN CARDS
-// ============================================================================
-
-function attachTiltEffect(element) {
-  element.addEventListener("mousemove", (e) => {
-    const rect = element.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    
-    // Rotación máxima de 6 grados
-    const rotateX = ((y - centerY) / centerY) * -6;
-    const rotateY = ((x - centerX) / centerX) * 6;
-
-    element.style.transform = `perspective(800px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.015, 1.015, 1.015)`;
-  });
-
-  element.addEventListener("mouseleave", () => {
-    element.style.transform = "perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
-  });
-}
-
-function initTiltCards() {
-  document.querySelectorAll(".tilt-card, .deal-card").forEach(attachTiltEffect);
-}
-
-// ============================================================================
-// 6. RENDERIZADO HERO & MÉTRICAS
+// 5. RENDERIZADO HERO & MÉTRICAS
 // ============================================================================
 
 function renderMetrics() {
@@ -492,24 +463,18 @@ function renderKanban() {
         </div>
       `;
 
-      // Drag & Drop con audio Bencho Perk (grab, tick throttled, drop pitch)
+      // Drag & Drop nativo
       card.addEventListener("dragstart", (e) => {
         state.draggedDealId = deal.id;
         card.classList.add("is-dragging");
         e.dataTransfer.setData("text/plain", deal.id);
         e.dataTransfer.effectAllowed = "move";
-        window.benchoSound?.playGrab();
-      });
-
-      card.addEventListener("drag", () => {
-        window.benchoSound?.playTick();
       });
 
       card.addEventListener("dragend", () => {
         card.classList.remove("is-dragging");
         state.draggedDealId = null;
         document.querySelectorAll(".kanban-col").forEach(c => c.classList.remove("drag-over"));
-        window.benchoSound?.playDrop();
       });
 
       // Apertura de modal de detalle
@@ -525,7 +490,6 @@ function renderKanban() {
         prevBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           state.moveDeal(deal.id, prevStage.key);
-          window.benchoSound?.playDrop();
           showToast(`"${deal.title}" movido a ${prevStage.name}`);
           refreshAllViews();
         });
@@ -536,14 +500,10 @@ function renderKanban() {
         nextBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           state.moveDeal(deal.id, nextStage.key);
-          window.benchoSound?.playDrop();
           showToast(`"${deal.title}" avanzado a ${nextStage.name}`);
           refreshAllViews();
         });
       }
-
-      // Conectar micro-interacción Tilt 3D
-      attachTiltEffect(card);
 
       container.appendChild(card);
     });
@@ -560,7 +520,6 @@ function setupKanbanDropZones() {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
       col.classList.add("drag-over");
-      window.benchoSound?.playTick();
     });
 
     col.addEventListener("dragleave", (e) => {
@@ -578,7 +537,6 @@ function setupKanbanDropZones() {
 
       const deal = state.deals.find(d => d.id === dealId);
       if (deal) {
-        window.benchoSound?.playDrop();
         if (deal.stage !== stageKey) {
           state.moveDeal(dealId, stageKey);
           const stageObj = STAGES.find(s => s.key === stageKey);
@@ -757,7 +715,66 @@ function renderHeatmap() {
 }
 
 // ============================================================================
-// 10. MODAL DE DETALLE + MICRO-INTERACCIÓN #3: SLIDE-TO-CONFIRM
+// 10. OBSERVACIONES ESTRATÉGICAS DINÁMICAS (DECISIÓN D - CREDIBILIDAD DEMO)
+// ============================================================================
+
+function renderStrategicInsights() {
+  const container = document.getElementById("strategic-insights-container");
+  const countBadge = document.getElementById("insights-count-badge");
+  if (!container) return;
+
+  const wonDeals = state.deals.filter(d => d.stage === "ganados");
+  const activeDeals = state.deals.filter(d => d.stage !== "ganados");
+
+  // Insight 1: Oportunidad de mayor valor en curso
+  const topValueDeal = [...activeDeals].sort((a, b) => b.value - a.value)[0];
+
+  // Insight 2: Oportunidad con mayor probabilidad en curso
+  const topProbDeal = [...activeDeals].filter(d => d.id !== topValueDeal?.id).sort((a, b) => b.probability - a.probability)[0];
+
+  // Insight 3: Resumen de ingresos cerrados y ganados
+  const totalWonCapital = wonDeals.reduce((sum, d) => sum + d.value, 0);
+
+  const insights = [];
+
+  if (topValueDeal) {
+    const stageObj = STAGES.find(s => s.key === topValueDeal.stage);
+    insights.push({
+      title: `${topValueDeal.clientName} — Cierre Prioritario`,
+      desc: `Deal de ${formatCurrency(topValueDeal.value)} en etapa de ${stageObj?.name || topValueDeal.stage}. Titular: ${topValueDeal.lead}. Dictamen de avance preferente.`
+    });
+  }
+
+  if (topProbDeal) {
+    const stageObj = STAGES.find(s => s.key === topProbDeal.stage);
+    insights.push({
+      title: `${topProbDeal.clientName} — Alta Probabilidad`,
+      desc: `Propuesta de ${formatCurrency(topProbDeal.value)} con ${topProbDeal.probability}% de probabilidad estimada en etapa de ${stageObj?.name || topProbDeal.stage}. Validación técnica con ${topProbDeal.lead}.`
+    });
+  }
+
+  if (wonDeals.length > 0) {
+    const names = wonDeals.map(d => d.clientName).slice(0, 2).join(' & ');
+    insights.push({
+      title: `${names} — Ingresos Asegurados`,
+      desc: `${wonDeals.length} cuentas cerradas ganadas por un total de ${formatCurrency(totalWonCapital)} con acuerdos comerciales y recurrencia asegurada.`
+    });
+  }
+
+  if (countBadge) {
+    countBadge.textContent = `${insights.length} Prioridades`;
+  }
+
+  container.innerHTML = insights.map(i => `
+    <div style="padding: 1rem; border-left: 2px solid var(--blue); background-color: var(--paper-subtle);">
+      <div style="font-weight: 600; font-size: 0.88rem; margin-bottom: 0.25rem;">${i.title}</div>
+      <p style="font-size: 0.82rem; color: var(--muted); line-height: 1.45;">${i.desc}</p>
+    </div>
+  `).join('');
+}
+
+// ============================================================================
+// 11. MODAL DE DETALLE + SLIDE-TO-CONFIRM
 // ============================================================================
 
 const modalOverlay = document.getElementById("modal-overlay");
@@ -863,7 +880,6 @@ function openDealModal(dealId) {
     const stageSelect = document.getElementById("modal-deal-stage");
     if (stageSelect) {
       state.moveDeal(deal.id, stageSelect.value);
-      window.benchoSound?.playSuccess();
       showToast(`Oportunidad actualizada con éxito`);
       refreshAllViews();
       closeModal();
@@ -917,7 +933,6 @@ function setupSlideToConfirm(deal) {
       text.style.opacity = "1";
 
       state.moveDeal(deal.id, "ganados");
-      window.benchoSound?.playSuccess();
       showToast(`¡Deal "${deal.title}" cerrado como GANADO!`);
       refreshAllViews();
 
@@ -1105,34 +1120,6 @@ function setupEventListeners() {
   document.getElementById("btn-quick-new-deal")?.addEventListener("click", () => openNewDealModal());
   document.getElementById("hero-btn-new-deal")?.addEventListener("click", () => openNewDealModal());
 
-  // Bencho Sound Mute Toggle
-  const soundToggleBtn = document.getElementById("sound-toggle");
-  const soundIconOn = document.getElementById("sound-icon-on");
-  const soundIconOff = document.getElementById("sound-icon-off");
-
-  function updateSoundUI(muted) {
-    if (soundIconOn && soundIconOff) {
-      soundIconOn.style.display = muted ? "none" : "block";
-      soundIconOff.style.display = muted ? "block" : "none";
-      soundToggleBtn?.classList.toggle("is-muted", muted);
-    }
-  }
-
-  if (window.benchoSound) {
-    updateSoundUI(window.benchoSound.muted);
-  }
-
-  soundToggleBtn?.addEventListener("click", () => {
-    if (window.benchoSound) {
-      const isMuted = window.benchoSound.toggleMute();
-      updateSoundUI(isMuted);
-      showToast(isMuted ? "Sonidos silenciados" : "Sonidos activados (Audio Perk)");
-      if (!isMuted) {
-        window.benchoSound.playSuccess();
-      }
-    }
-  });
-
   // Modal close handlers
   modalCloseBtn?.addEventListener("click", closeModal);
   modalCancelBtn?.addEventListener("click", closeModal);
@@ -1165,7 +1152,7 @@ function refreshAllViews() {
   renderClientsTable();
   renderStageBars();
   renderHeatmap();
-  initTiltCards();
+  renderStrategicInsights();
 }
 
 // ============================================================================
@@ -1173,17 +1160,13 @@ function refreshAllViews() {
 // ============================================================================
 
 document.addEventListener("DOMContentLoaded", () => {
+  localStorage.removeItem("mefisto-sound-muted");
   setupThemeToggle();
   setupKanbanDropZones();
   setupEventListeners();
   refreshAllViews();
 
-  // Bencho Suite: EyeTracker Mascot (Ball Shape, 44px)
-  if (window.BenchoEyeTracker) {
-    new window.BenchoEyeTracker("#eye-tracker-mascot");
-  }
-
-// Bencho Suite: PullToRefresh sobre el Pipeline
+  // PullToRefresh sobre el Pipeline (solo en táctil coarse)
   if (window.BenchoPullToRefresh) {
     new window.BenchoPullToRefresh("#pipeline", () => {
       refreshAllViews();
