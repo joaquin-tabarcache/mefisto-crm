@@ -140,7 +140,7 @@ La unidad de facturación debe ser **por Asiento (Per Seat / Usuario activo por 
 | :--- | :--- | :--- | :--- |
 | **Starter (Piloto)** | Microempresas y validación en consultoría (1–2 usuarios). | 1 Pipeline comercial único, hasta 150 deals activos, tablero kanban, directorio de clientes, exportación CSV manual, soporte comunitario. | Permite que el dueño de negocio comience a ordenar su flujo comercial sin barreras de entrada. |
 | **Pro (Tracción)** | Equipos comerciales de 3 a 15 vendedores. | Múltiples pipelines, usuarios ilimitados (cobro por usuario), Próxima Acción Obligatoria, Alertas de Inactividad (Deal Rotting), motivos de pérdida obligatorios, reportes de conversión y cuotas, bitácora de actividad. | Convierte al CRM en el panel de control operativo del Sales Director. |
-| **Enterprise** | Empresas consolidadas (+15 usuarios o requerimientos regulatorios). | Aislamiento estricto multi-tenant con RLS en PostgreSQL, Roles y Permisos RBAC avanzados, API abierta para integración con ERP/telefonía, auditoría inmutable de cambios (`AuditTrail`), SLA de disponibilidad garantizado y soporte dedicado. | Resuelve la seguridad corporativa y la continuidad operativa exigida por comités de compras. |
+| **Enterprise** *(fuera de roadmap)* | Empresas consolidadas (+15 usuarios). **NO se comercializa hoy.** | Aislamiento estricto multi-tenant con RLS en PostgreSQL, Roles y Permisos RBAC avanzados, API abierta para integración con ERP/telefonía, auditoría inmutable de cambios (`AuditTrail`). **Lo que NO incluye: ni SOC2, ni ISO 27001, ni SLA de uptime garantizado** (Decisión D4). | Documento comercial sin infraestructura detrás. Solo se activa cuando exista presupuesto para el plan Team de Supabase ($599/mes), donde recién empiezan las certificaciones. |
 
 *(Nota de rigor: los valores de precios y límites específicos representan recomendaciones estratégicas de producto y deberán validarse en el proceso de fijación de precios según el mercado objetivo regional).*
 
@@ -190,7 +190,10 @@ La secuencia prioriza la relación valor/esfuerzo, asegurando que el producto pu
 - Dashboard interactivo con **Embudo de Conversión Real (Funnel Stage-to-Stage)** y cálculo automatizado de velocidad de ventas.
 - Panel de control de **Cuotas y Metas Comerciales** por vendedor y equipo.
 - Gateway de Webhooks para ingesta automática de leads desde formularios externos o plataformas de mensajería corporativa.
-- Auditoría inmutable de accesos y modificaciones (`AuditTrail`) para cumplimiento normativo B2B.
+- Auditoría inmutable de accesos y modificaciones (`AuditTrail`) para trazabilidad interna.
+  **Ojo: esto NO es cumplimiento normativo.** No se comercializa SOC2 ni ISO 27001
+  (Decisión D4): esas certificaciones arrancan en el plan Team de Supabase, a $599/mes,
+  y están fuera del roadmap actual.
 
 ---
 
