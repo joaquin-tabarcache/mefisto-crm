@@ -26,9 +26,10 @@ node qa\qa-pull-traza.mjs   # traza evento por evento del gesto (debug)
 
 ## Qué mira cada script
 
-**`qa.mjs`** — errores de consola y excepciones · que el hilo principal esté libre · sonido al
-arrastrar (tonos y throttle real) · mute · mascota · modal y assignees · tema claro/oscuro ·
-a11y (alt, nombres de botón, overflow) · responsive 1440 y 390 · fps.
+**`qa.mjs`** — errores de consola y excepciones · que el hilo principal esté libre ·
+drag & drop de deals entre columnas · modal y assignees · pull-to-refresh táctil y teclado
+(inerte con mouse) · tema claro/oscuro · a11y (alt, nombres de botón, overflow) ·
+responsive 1440 y 390 · fps.
 
 **`qa-pull.mjs`** — pull corto no arma · pull largo arma y refresca · con la sección abajo no
 arma · el drag de las cards sigue vivo · ruta de teclado · el nav sticky bloquea la banda.
@@ -50,8 +51,7 @@ entera* dejaba de responder. Si un `evaluate` cuelga, sospechá de un bucle con 
 .card-view-btn          botón "Detalle" (abre modal)
 .assignee-avatar-btn    avatar del selector de responsables
 .bencho-ptr-indicator   indicador del pull-to-refresh
-.bencho-eyetracker      mascota del header
-.sound-toggle-btn / .theme-toggle-btn
+.theme-toggle-btn       botón de alternancia de tema claro/oscuro
 #pipeline               sección del kanban (recibe tabindex=0 del PTR)
 ```
 
