@@ -13,24 +13,24 @@
 Para diseñar una arquitectura de datos que no queme presupuesto ni colapse a las 3 de la mañana, no podemos trabajar en el aire. Partimos de números concretos modelados para un SaaS B2B de gestión comercial.
 
 > [!NOTE]
-> **Supuesto explícito**: Definimos un horizonte inicial (Mes 1 a 6) de validación comercial y una proyección a 18 meses (Fase 1 / Escala temprana). Si el modelo comercial del negocio difiere de estos supuestos, los parámetros se ajustan de forma proporcional.
+> **Supuesto explícito y Decisión D3**: Conforme a la Decisión D3 del dueño del producto, el **horizonte real comercial para los primeros 6 meses es de 5 a 50 clientes activos** (50 a 500 usuarios totales). La volumetría detallada a continuación para 100 a 300 tenants se presenta y mantiene deliberadamente como **margen de seguridad técnica y prueba de estrés de capacidad**, no como pronóstico de demanda de corto plazo.
 
 ### 1.1 Modelo de Crecimiento y Volumetría
 
-| Parámetro | Fase Inicial (Mes 1–6) | Proyección Fase 1 (Mes 12–18) | Notas y Supuestos de Negocio |
+| Parámetro | Horizonte Real Inicial (Mes 1–6) [D3] | Margen de Capacidad (Mes 12–18) | Notas y Supuestos de Negocio |
 | :--- | :--- | :--- | :--- |
-| **Organizaciones (Tenants)** | 20 a 50 empresas | 100 a 300 empresas | Clientes B2B activos en la plataforma. |
-| **Usuarios por Tenant** | 3 a 5 usuarios | 5 a 10 usuarios | Directores de venta, ejecutivos comerciales y admins. |
-| **Total Usuarios Registrados** | 100 a 250 usuarios | 500 a 3.000 usuarios | Total de cuentas en tabla centralizada. |
-| **Cuentas / Empresas gestionadas** | 200 por tenant | 500 por tenant | Base de clientes/leads que cada tenant registra. |
-| **Contactos por Tenant** | 400 por tenant | 1.200 por tenant | ~2 a 3 personas de contacto por empresa cliente. |
-| **Deals Activos por Tenant** | 30 a 80 en pipeline | 100 a 250 en pipeline | Oportunidades activas en el tablero Kanban. |
-| **Deals Históricos Anuales** | ~200 por tenant | ~600 por tenant | Deals cerrados (ganados / perdidos) acumulados/año. |
-| **Actividades diarias por usuario** | 8 a 15 interacciones | 10 a 25 interacciones | Llamadas, correos, notas, cambio de etapa de deal. |
+| **Organizaciones (Tenants)** | **5 a 50 empresas** (Foco real) | 100 a 300 empresas (Margen) | Clientes B2B activos en la plataforma. |
+| **Usuarios por Tenant** | 5 a 10 usuarios | 5 a 10 usuarios | Directores de venta, ejecutivos comerciales y admins. |
+| **Total Usuarios Registrados** | **50 a 500 usuarios** | 500 a 3.000 usuarios | Total de cuentas en tabla centralizada. |
+| **Cuentas / Empresas gestionadas** | 100 a 200 por tenant | 500 por tenant | Base de clientes/leads que cada tenant registra. |
+| **Contactos por Tenant** | 200 a 400 por tenant | 1.200 por tenant | ~2 a 3 personas de contacto por empresa cliente. |
+| **Deals Activos por Tenant** | 20 a 50 en pipeline | 100 a 250 en pipeline | Oportunidades activas en el tablero Kanban. |
+| **Deals Históricos Anuales** | ~100 a 200 por tenant | ~600 por tenant | Deals cerrados (ganados / perdidos) acumulados/año. |
+| **Actividades diarias por usuario** | 5 a 15 interacciones | 10 a 25 interacciones | Llamadas, correos, notas, cambio de etapa de deal. |
 
 ### 1.2 Cálculo de Filas y Almacenamiento Anual
 
-Calculamos la generación anual de registros para un escenario consolidado de **100 tenants activos**:
+Calculamos la generación anual de registros para un escenario consolidado de **100 tenants activos** (empleado como límite de estrés operativo):
 
 1. **`organizations`, `users`, `memberships`**: ~1.500 filas totales (< 1 MB).
 2. **`companies` (cuentas cliente)**: 100 tenants × 300 cuentas = **30.000 filas/año** (~15 MB).
@@ -43,13 +43,14 @@ Calculamos la generación anual de registros para un escenario consolidado de **
 7. **`activity_daily_summaries` (agregados para heatmap y reportes)**:  
    100 tenants × 5 usuarios × 365 días = **182.500 filas/año** (~35 MB).
 
-* **Volumen total de filas generadas al año**: **~3.560.000 filas/año**.
-* **Volumen de disco estimado (datos + índices B-tree/GIN)**: **~1.5 a 2.5 GB/año**.  
+* **Volumen total de filas generadas al año (Escenario 100 tenants)**: **~3.560.000 filas/año**.
+* **Volumen para el horizonte real (5 a 50 tenants)**: **~180.000 a 1.800.000 filas/año** (~150 a 900 MB de disco).
+* **Volumen de disco estimado (datos + índices B-tree/GIN)**: **~1.5 a 2.5 GB/año** a 100 tenants (y < 1 GB en el horizonte real).  
   *Conclusión de capacidad*: En un CRM B2B de este tamaño, el problema NO es el almacenamiento masivo (terabytes), sino la **concurrencia de transacciones cortas, el aislamiento estricto y la latencia en lecturas indexadas**.
 
 ### 1.3 Perfil de Tráfico, Concurrencia y SLAs
 
-* **Usuarios concurrentes pico**: 30 a 80 usuarios simultáneos en horario laboral (9:00 a 18:00).
+* **Usuarios concurrentes pico**: 10 a 25 usuarios simultáneos en horizonte real (hasta 80 en prueba de margen).
 * **Ratio Lectura vs. Escritura**: **85% Lectura / 15% Escritura**.  
   *Lecturas*: Carga de tablero Kanban, visualización de contactos, búsqueda por texto libre, refresco de métricas en dashboard.  
   *Escrituras*: Transición de etapa en deal, adición de notas de llamada, creación de contacto.
@@ -58,10 +59,10 @@ Calculamos la generación anual de registros para un escenario consolidado de **
   * Búsqueda y listado de Contactos/Cuentas: **p95 < 40 ms**; **p99 < 90 ms**.
   * Reportes agregados y Heatmap de actividad: **p95 < 120 ms** (sirviéndose desde vistas precalculadas o tablas agregadas).
   * Transición de deal y registro de actividad: **p95 < 80 ms** (incluyendo commit de auditoría).
-* **SLA de Disponibilidad y Recuperación**:
-  * Disponibilidad de servicio: **99.9%** (máximo 43 minutos de caída no programada al mes).
-  * **RPO (Recovery Point Objective)**: **≤ 5 minutos** (máxima pérdida de datos admisible).
-  * **RTO (Recovery Time Objective)**: **≤ 30 minutos** (tiempo de restauración de servicio probado ante fallo de infraestructura).
+* **SLA de Disponibilidad y Recuperación (Alineado con D2 y D4)**:
+  * **Disponibilidad de servicio**: Objetivo interno de diseño **99.9%** (máximo 43 minutos de caída mensual no programada). *Nota mandatoria (Decisión D4)*: Este es un objetivo técnico interno de buenas prácticas; **NO se comercializa ni se promete contractualmente un SLA formal de uptime garantizado** a clientes en ninguna pieza comercial.
+  * **RPO (Recovery Point Objective)**: **≤ 24 horas** (Decisión D2). Resuelto mediante backup diario automático provisto por Supabase Pro ($25/mes, 7 días de retención) complementado con backup lógico diario automatizado mediante `pg_dump` cifrado y archivado en Cloudflare R2 (~$0-1/mes). **NO se contratan los $100/mes del add-on de PITR** en esta fase.
+  * **RTO (Recovery Time Objective)**: **≤ 60 minutos** (tiempo de restauración de servicio probado ante fallo de infraestructura a partir del último snapshot diario).
 
 ---
 
@@ -505,13 +506,18 @@ Los roles residen en `iam.memberships` y se validan en dos capas:
 * El rol de base de datos de la aplicación (`mefisto_app`) solo posee permisos de `INSERT` y `SELECT` sobre esta tabla; tiene revocado explícitamente cualquier permiso de `UPDATE` o `DELETE`.
 * Registra: UUID del tenant, ID de usuario, IP, correlation ID, acción realizada, timestamp y el snapshot diferencial en JSONB (`old_data` vs `new_data`).
 
-### 5.7 Estrategia de Backups y PITR (Point-in-Time Recovery)
-* **Objetivo de Disponibilidad**: RPO ≤ 5 min, RTO ≤ 30 min.
-* **WAL Archiving Continuo**: Cada segmento WAL de PostgreSQL se sube en tiempo real a almacenamiento de objetos externo cifrado (Cloudflare R2 o AWS S3) mediante herramientas probadas como `pgBackRest` o `WAL-G`.
-* **Base Backup Físico**: Snapshot completo semanal o diario.
+### 5.7 Estrategia de Backups y Política de PITR (Point-in-Time Recovery)
+* **Objetivo Operativo Real**: **RPO ≤ 24 h, RTO ≤ 60 min** (Conforme a Decisión D2).
+* **Backups Diarios Administrados**: Snapshot físico diario automático provisto por la plataforma (Supabase Pro, $25/mes) con ventana de retención rodante de **7 días**.
+* **Backup Lógico Secundario Propio**: Script cron automatizado ejecutado fuera de horario pico que genera un dump lógico completo (`pg_dump -Fc` con gzip y cifrado simétrico GPG) y lo envía a un bucket privado en **Cloudflare R2** (aprovechando el free tier de 10 GB y coste de egress de $0/GB; coste real ~$0 a $1 USD/mes) con retención de 30 días.
+* **Política y Criterio de Contratación de PITR ($100 USD/mes)**:  
+  Conforme a la **Decisión D2 del dueño**, **NO se contrata el add-on de PITR de $100/mes** en las fases iniciales para evitar quemar caja antes de validar tracción.  
+  *Criterio de activación explícito*: El add-on de PITR se contratará únicamente ante uno de dos disparadores:
+  1. La firma del primer contrato con un cliente corporativo que exija formalmente en su pliego de seguridad un RPO < 5 minutos.
+  2. Al alcanzar una facturación mensual recurrente (MRR) superior a **$2.000 USD/mes**, momento en el cual el add-on de PITR pasa a ser el primer upgrade de infraestructura a evaluar en la Fase 3.
 * **Restore Drills (La regla de oro del DBRE)**:  
   *"Un backup que nunca se probó restaurar no es un backup; es un archivo con esperanzas."*  
-  Se programa un job automatizado mensual que levanta una instancia efímera de PostgreSQL, descarga el último backup físico, reproduce los WALs hasta un minuto específico y ejecuta una batería de pruebas de integridad (conteos de filas, consistencia de RLS). Si el drill falla o supera los 30 minutos de RTO, se dispara una alerta P1 al equipo de ingeniería.
+  Se programa un job automatizado mensual que levanta una instancia efímera de PostgreSQL, restaura el último backup lógico descargado de Cloudflare R2 y ejecuta una batería de pruebas de integridad (conteos de filas, consistencia de esquemas y validación de políticas RLS). Si el drill falla o supera los 60 minutos de RTO, se dispara una alerta P1 al equipo de ingeniería.
 
 ### 5.8 Cifrado en Tránsito y en Reposo
 * **En Tránsito**: TLS 1.3 forzado en todas las conexiones (Navegador $\rightarrow$ API Gateway y API Gateway $\rightarrow$ PostgreSQL). Ciphers modernos autorizados (`TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`).
@@ -529,43 +535,65 @@ Los roles residen en `iam.memberships` y se validan en dos capas:
 
 ## 6. Opciones de Proveedor y Análisis de Costes Reales en USD
 
-Analizamos las opciones reales del mercado evaluadas para el perfil de carga dimensionado en el Punto 1 (100 a 300 tenants, ~3.5 millones de filas/año, ~2 GB de datos, 30–80 conexiones concurrentes).
+Analizamos las opciones reales del mercado evaluadas para el perfil de carga de Mefisto CRM, contemplando tanto el horizonte real del dueño (5 a 50 clientes en los primeros 6 meses, Decisión D3) como el margen de estrés técnico a escala superior (100 a 300 tenants).
 
 > [!NOTE]
-> Todos los precios han sido verificados contra la documentación pública y calculadoras oficiales a fecha **Octubre 2026**. Se detalla expresamente qué incluye cada opción y el coste al multiplicar el uso por 10x.
+> Cada cifra ha sido verificada accediendo a las páginas de precios oficiales de los proveedores con fecha **Octubre 2026**. Se documenta la URL pública de cada servicio, los límites exactos de los planes y las condiciones de aislamiento y recuperación.
 
-### 6.1 Tabla Comparativa de Proveedores
+### 6.1 Tabla Comparativa de Proveedores de Persistencia
 
-| Proveedor / Servicio | Plan Evaluado | Coste Mensual Base (USD) | Límites Relevantes del Plan | RLS Disponible | PITR Incluido | Coste Estimado a 10x | Estado Verificación |
+| Proveedor / Servicio | Plan Evaluado | Coste Mensual Base (USD) | Límites Relevantes del Plan | RLS Disponible | PITR Incluido | Coste Estimado a 10x | Estado Verificación y Fuente |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Supabase** | Pro Plan | **$25.00 / mes** | $10 cómputo incluido (Micro 1GB RAM); 8 GB disco; 100k MAUs; Supavisor pooler en puerto 6543. | **Sí** (Nativo Postgres 16) | Backup diario incluido (PITR es add-on de $100/mo) | **$65 a $110 / mes** (upgrade a Small compute + extra GB) | **Verificado** (Oct 2026) |
-| **Neon Serverless** | Launch Plan (Pay-per-use) | **~$12 a $19 / mes** | Cómputo $0.106/CU-hora; almacenamiento $0.35/GB-mes; scale-to-zero; PgBouncer integrado. | **Sí** (Nativo Postgres 16) | **Sí** (History retention hasta 7 días a $0.20/GB-mes) | **~$80 a $140 / mes** (más consumo de CU continuo) | **Verificado** (Oct 2026) |
-| **Render** | Team Workspace + Postgres Basic | **$26.00 / mes** ($19 workspace + $7 DB) | Instancia 1 GB RAM, 10 GB almacenamiento, 97 conexiones concurrentes. | **Sí** (Nativo Postgres) | Backups diarios automáticos; sin PITR en tier bajo. | **~$85 / mes** (Postgres Pro 4GB RAM a $35/mo + storage) | **Verificado** (Oct 2026) |
-| **Railway** | Pro Plan | **~$25 a $35 / mes** ($20 base + uso) | ~$20/vCPU/mes, ~$10/GB RAM/mes, $0.15–$0.25/GB storage. Contenedores efímeros. | **Sí** (Contenedor Postgres) | Manual / Scripts; sin PITR nativo en un clic. | **~$90 a $130 / mes** | **Verificado** (Oct 2026) |
-| **Hetzner Cloud** (Self-Hosted) | VPS CX23 (Alemania/Finlandia) + R2 Backup | **~$6.50 / mes** (~€4.50 VPS + ~$1 backup) | 2 vCPU AMD, 4 GB RAM, 40 GB NVMe, 20 TB tráfico. 100% autogestionado por el equipo. | **Sí** (PostgreSQL estándar instalado) | Requiere configurar `pgBackRest` / `WAL-G` manualmente. | **~$18 a $25 / mes** (VPS mayor CPX31 de 8GB RAM) | **Verificado** (Oct 2026) |
-| **Turso / libSQL** | Developer Plan | **$4.99 / mes** | Hasta 1.000 bases SQLite separadas; 5 GB storage; Database-per-tenant. | **NO aplica** (aislamiento por base física) | Snapshot por base; no hay PITR continuo estilo WAL. | **~$25 a $40 / mes** | **Verificado** (Oct 2026) |
-| **PlanetScale** | Base Cluster (PS-5 / PS-10) | **~$39.00 / mes** | Sin free tier. Instancia gestionada con branching; optimizado para MySQL/Vitess (Postgres beta). | Variable | Backups y branching instantáneos incluidos. | **~$120 a $220 / mes** | **Verificado** (Oct 2026) |
-| **SQLite Local** (con Litestream) | En disco en contenedor | **$0.00 / mes** | Bloqueo de un solo escritor (single writer); no escala horizontalmente en la web. | **NO** (sin RLS nativo ni roles) | Replicación continua vía Litestream a S3/R2 (~$1/mo). | Inviable para alta concurrencia concurrente. | **Verificado** (Oct 2026) |
+| **Supabase** | Pro Plan | **$25.00 / mes** | Cómputo Micro (1 GB RAM, 2-core shared); 8 GB disco; 100k MAUs auth; Supavisor pooler (puerto 6543). Giga extra: $0.125/GB. | **Sí** (Nativo Postgres 16) | Backup diario automático (retención 7 días). PITR continuo es add-on de $100/mo (NO contratado, D2). | **$65 a $110 / mes** (upgrade a Small compute + storage extra) | **[Verificado]** ([supabase.com/pricing](https://supabase.com/pricing) · Octubre 2026) |
+| **Neon Serverless** | Launch Plan (Usage-based) | **~$12 a $19 / mes** ($0 base fee) | Cómputo $0.106/CU-hora (hasta 16 CU / 64 GB RAM); storage $0.35/GB-mes; scale-to-zero tras 5 min; PgBouncer integrado; 10 branches incluidas ($0.002/branch-hr extra). | **Sí** (Nativo Postgres 16) | **Sí** (History retention configurable hasta 7 días a $0.20/GB-mes por volumen de cambios). | **~$80 a $140 / mes** (mayor actividad de CU continua) | **[Verificado]** ([neon.tech/pricing](https://neon.tech/pricing) · Octubre 2026) |
+| **Render** | Workspace Pro / Hobby + Postgres Flexible | **~$14 a $32 / mes** | Web Service Starter $7/mo; Workspace Pro $25/mo/seat (o Hobby $0/mo); Postgres compute por hora + storage $0.30/GB-mes. | **Sí** (Nativo Postgres) | **Sí** (PITR incluido en todas las instancias pagas: 3 días en Hobby, 7 días en Pro+). | **~$70 a $120 / mes** (Postgres Pro 4GB RAM + storage) | **[Verificado]** ([render.com/pricing](https://render.com/pricing) · Octubre 2026) |
+| **Railway** | Pro Plan ($20 crédito) / Hobby ($5 crédito) | **~$15 a $30 / mes** (por consumo) | Facturación por segundo: vCPU $20/mes, RAM $10/GB-mes, storage $0.15/GB-mes, egress $0.05/GB. Postgres corre 24/7. | **Sí** (Contenedor Postgres) | **NO nativo en un clic** (requiere plugins, scripts o réplica externa). | **~$80 a $140 / mes** | **[Verificado]** ([railway.com/pricing](https://railway.com/pricing) · Octubre 2026) |
+| **Hetzner Cloud** (Self-Hosted) | VPS CX23 + Backups | **~$7.70 / mes** (€5.99 VPS + €1.20 backup) | 2 vCPU AMD x86, 4 GB RAM, 40 GB NVMe, 20 TB tráfico. Backup automático diario (recargo del 20%, 7 slots). 100% autogestionado. | **Sí** (PostgreSQL estándar instalado) | Requiere configuración manual de herramientas como `pgBackRest` / `WAL-G`. | **~$20 a $30 / mes** (VPS CPX31 de 8 GB RAM) | **[Verificado]** ([hetzner.com/cloud](https://www.hetzner.com/cloud) · Octubre 2026) |
+| **Turso / libSQL** | Developer Plan (o Starter Free) | **$4.99 / mes** | Hasta 1.000 bases SQLite separadas; 5 GB storage; arquitectura Database-per-tenant. | **NO aplica / NO soporta RLS** (aislamiento solo por archivo SQLite físico). | Snapshot por base de datos; sin PITR continuo estilo WAL. | **~$29 a $45 / mes** | **[Verificado]** ([turso.tech/pricing](https://turso.tech/pricing) · Octubre 2026) |
+| **PlanetScale** | Base Cluster (Postgres GA) | **$5 a $39 / mes** | Postgres en GA (desde sept 2025; no es beta). Sin free tier. Entry-level single node $5/mo (10 GB storage); cluster HA productivo ~$39/mo. | **Sí** (PostgreSQL 17/18) | Backups automáticos y database branching instantáneo incluidos. | **~$120 a $220 / mes** | **[Verificado]** ([planetscale.com/pricing](https://planetscale.com/pricing) · Octubre 2026) |
+| **SQLite Local** (con Litestream) | En disco de contenedor | **$0.00 / mes** | Bloqueo de un solo escritor (single writer); inviable para concurrencia web B2B. | **NO** (sin RLS nativo ni roles) | Replicación continua WAL vía Litestream a Cloudflare R2 (~$0-1/mo). | Inviable para alta concurrencia concurrente. | **[Verificado]** ([litestream.io](https://litestream.io/) · Octubre 2026) |
+
+### 6.2 Análisis de Costes para el Horizonte Real del Dueño (5 a 50 Clientes · Decisión D3)
+
+Conforme a la directiva comercial establecida por el dueño del producto en la **Decisión D3**, la plataforma no debe planificar desembolsos para 300 tenants antes de validar el mercado. El dimensionamiento real a 6 meses es:
+
+* **Escenario Inicial: 5 clientes (~50 usuarios totales)**:
+  * **Base de Datos y Auth**: **$25.00 USD/mes** (Supabase Pro).
+  * Consumo real: < 200 MB de disco (incluidos dentro de los 8 GB base sin cargo extra).
+  * Volumen de usuarios: 50 MAUs (dentro de los 100.000 MAUs incluidos de Supabase Auth).
+  * Pooler transaccional Supavisor: incluido sin costo adicional.
+  * **Coste mensual efectivo**: **$25.00 USD/mes**.
+
+* **Escenario Tracción: 50 clientes (~500 usuarios totales)**:
+  * **Base de Datos y Auth**: **$25.00 a $35.00 USD/mes** (Supabase Pro).
+  * Consumo real: ~1 GB de disco acumulado anual (cubierto íntegramente por los 8 GB base).
+  * Volumen de usuarios: 500 MAUs (apenas 0.5% del límite de 100.000 MAUs incluidos).
+  * En caso de requerir mayor holgura de memoria ante picos de tráfico en horario comercial, se puede escalar la instancia de cómputo a Small (2 GB RAM) por +$10 USD/mes.
+  * **Coste mensual efectivo**: **$25.00 a $35.00 USD/mes**.
+
+* **Aclaración FinOps de rigor**: El escenario de 100 a 300 tenants proyectado en el Punto 1.1 representa un **margen de estrés de capacidad** para verificar que la arquitectura técnica no colapse, pero **no constituye el pronóstico de coste operativo para el semestre 1**.
 
 ---
 
 ## 7. Recomendación de Proveedor
 
-### Ganador: Supabase Pro — **$25.00 USD/mes** [Verificado Octubre 2026]
+### Ganador: Supabase Pro — **$25.00 USD/mes** [Verificado: [supabase.com/pricing](https://supabase.com/pricing) · Octubre 2026]
 
 La recomendación no se basa en modas, sino en la economía de ingeniería para un equipo enfocado en producto:
 1. **Paquete Todo-en-Uno**: Por 25 dólares fijos al mes obtienes PostgreSQL 16 con RLS nativo, el pooler transaccional **Supavisor** ya configurado y operando en el puerto 6543 (requisito vital para nuestro patrón `SET LOCAL`), y un motor de autenticación completo (100.000 usuarios activos mensuales, soporte OAuth2/PKCE, MFA y rotación de tokens).
 2. **Ahorro masivo en horas de desarrollo**: Construir a mano la infraestructura de autenticación, el pooler PgBouncer y los scripts de backup insumiría al menos 3 a 4 semanas de trabajo de un ingeniero senior (miles de dólares en costo de oportunidad).
-3. **Escalabilidad predecible**: El plan incluye 8 GB de base de datos (suficiente para los primeros 3 años de Mefisto CRM según nuestra volumetría de 2 GB/año). El giga extra cuesta apenas **$0.125/mes**.
+3. **Escalabilidad predecible y suficiente**: El plan incluye 8 GB de base de datos (suficiente para más de 3 años en el horizonte real de 5 a 50 clientes). El giga extra cuesta apenas **$0.125/mes**.
+4. **Política de Respaldo y Decisión D2**: Incluye backup diario con 7 días de retención. Complementado con un dump lógico diario a Cloudflare R2 vía cron (~$0-1/mes), satisface plenamente el RPO operativo de 24 horas. **Se posterga la contratación del add-on de PITR ($100/mes)** hasta contar con clientes corporativos o presupuesto de Fase 3.
+5. **Cumplimiento y Decisión D4 (SOC2 / Uptime SLA fuera de roadmap)**: El plan Team de Supabase ($599/mes), donde el proveedor provee reportes de SOC2 Type II, HIPAA y SLA formal de disponibilidad del 99.9%, **queda terminantemente fuera del presupuesto y del roadmap inicial**. Mefisto CRM no comercializará certificaciones SOC2 ni SLAs de uptime contractualmente garantizados en esta etapa.
 
-### Segundo Mejor: Neon Serverless (Launch) — **~$15.00 USD/mes** [Verificado Octubre 2026]
+### Segundo Mejor: Neon Serverless (Launch) — **~$12 a $19 USD/mes** [Verificado: [neon.tech/pricing](https://neon.tech/pricing) · Octubre 2026]
 
-Si el objetivo primordial del dueño es exprimir cada dólar de ahorro inmediato:
-* Neon cobra estrictamente por consumo real de cómputo ($0.106 por Compute Unit/hora) y $0.35 por GB de almacenamiento. En horarios de baja actividad o noches, la base escala a cero, reduciendo la factura a entre **$10 y $15 USD/mes**.
-* Ofrece branching de bases de datos para desarrollo/staging y Postgres RLS 100% nativo.
-* *Desventaja frente a Supabase*: Requiere que nosotros desarrollemos y mantengamos el servicio de autenticación y sesiones en nuestro propio backend, sumando código y superficie de ataque al proyecto.
+Si el objetivo primordial del negocio fuera recortar cada centavo inmediato:
+* Neon cobra estrictamente por consumo real de cómputo ($0.106 por Compute Unit/hora) y $0.35 por GB de almacenamiento. En horarios de inactividad nocturna o fines de semana, la base escala a cero, reduciendo la factura a entre **$12 y $19 USD/mes**.
+* Ofrece branching de bases de datos para desarrollo/staging, Postgres RLS nativo e History retention de hasta 7 días ($0.20/GB-mes).
+* *Desventaja crítica frente a Supabase*: Requiere que nosotros desarrollemos y mantengamos el servicio de autenticación y sesiones en nuestro propio backend, sumando código, tiempo de ingeniería y superficie de ataque al proyecto. Los ~$6 a $13 USD/mes de diferencia no compensan el costo de desarrollo.
 
-*(Nota sobre Hetzner a $6.50/mes: Descartado como recomendación principal. Aunque el servidor VPS cuesta una ganga, el coste oculto en horas de ingeniería para mantener backups WAL-G, parches de seguridad del sistema operativo y monitoreo de alta disponibilidad supera con creces los $19 de diferencia con Supabase).*
+*(Nota sobre Hetzner a ~$7.70/mes [€5.99 VPS + €1.20 backup, verificado en hetzner.com/cloud]: Descartado como recomendación principal para la persistencia. Aunque el servidor VPS es sumamente económico, el coste oculto en horas de ingeniería para mantener parches de seguridad del sistema operativo, replicación manual y monitoreo de alta disponibilidad supera con creces los $17 de diferencia con Supabase).*
 
 ---
 
@@ -629,7 +657,7 @@ Cuando la plataforma esté en producción con clientes pagando, **está terminan
 | **2** | **Contaminación cruzada de `tenant_id` en el Connection Pooler** (la conexión vuelve al pool con el `tenant_id` de la empresa anterior y atiende al siguiente request). | **CRÍTICA** | **Uso obligatorio de `is_local = true` en `set_config` + Transaction Pooling**. La invocación obligatoria es `SELECT set_config('app.tenant_id', :id, true);` dentro de un bloque `BEGIN ... COMMIT`. Al cerrarse la transacción, el parámetro se destruye automáticamente, impidiendo que el siguiente request herede el estado del tenant previo. |
 | **3** | **Noisy Neighbor: Un tenant gigante satura CPU, IOPS o conexiones del cluster**. | **ALTA** | **Triple barrera de aislamiento**: 1) `statement_timeout` estricto de 3.000 ms a nivel de rol de base de datos para abortar queries desbocadas. 2) Rate limiting en el API Gateway por tenant (máximo 120 req/min por usuario). 3) Índices compuestos que inician con `tenant_id`, garantizando que el escaneo se reduzca exclusivamente al subconjunto del tenant sin degradar la memoria compartida. |
 | **4** | **Bloqueo catastrófico de tablas (Table Lock Storm) durante un deploy**. | **ALTA** | **Política DDL con `lock_timeout = '1s'` y `CREATE INDEX CONCURRENTLY`**. Toda migración sigue el patrón expand-contract. Si una sentencia DDL no adquiere el lock en 1 segundo, aborta limpiamente sin acumular pedidos en cola que volteen el backend. |
-| **5** | **Pérdida de datos por fallo catastrófico sin backup verificado** (el proveedor falla o hay borrado masivo accidental y el backup no restaura). | **ALTA** | **Estrategia RPO ≤ 5 min con Restore Drills mensuales obligatorios**. WAL archiving continuo hacia almacenamiento de objetos externo (S3/R2) fuera del proveedor de cómputo. Ejecución mensual automatizada de un simulacro de restauración en base efímera midiendo el RTO real. Adicionalmente, soft-delete con columna `deleted_at` en entidades críticas para recuperación instantánea ante errores operativos de usuarios. |
+| **5** | **Pérdida de datos por fallo catastrófico sin backup verificado** (el proveedor falla o hay borrado masivo accidental y el backup no restaura). | **ALTA** | **Estrategia RPO ≤ 24 h con Restore Drills mensuales obligatorios** (Decisión D2). Snapshot diario administrado de Supabase Pro (7 días retención) + export lógico diario automatizado (`pg_dump` cifrado) hacia Cloudflare R2 sin costo de egress. Ejecución mensual automatizada de un simulacro de restauración en base efímera midiendo el RTO real (< 60 min). Adicionalmente, soft-delete con columna `deleted_at` en entidades críticas para recuperación instantánea ante errores operativos de usuarios. |
 
 ---
 
