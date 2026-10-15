@@ -5,6 +5,8 @@ import { formatCurrency } from '../../lib/utils';
 import { Modal } from '../common/Modal';
 import { ActionTooltip } from '../ui/tooltip';
 import { useParams, useNavigate } from 'react-router-dom';
+import { NewAccountModal, NewAccountFormData } from './NewAccountModal';
+import { NewContactModal, NewContactFormData } from './NewContactModal';
 import {
   Users,
   Building2,
@@ -27,22 +29,9 @@ export const Customer360View: React.FC = () => {
   const [tierFilter, setTierFilter] = useState('all');
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
 
-  // New Account Modal
+  // Modals
   const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
-  const [newAccName, setNewAccName] = useState('');
-  const [newAccIndustry, setNewAccIndustry] = useState('');
-  const [newAccEmployees, setNewAccEmployees] = useState(250);
-  const [newAccRevenue, setNewAccRevenue] = useState(15000000);
-  const [newAccTier, setNewAccTier] = useState<'Enterprise' | 'Mid-Market' | 'Growth'>('Mid-Market');
-  const [newAccRepId, setNewAccRepId] = useState('');
-
-  // New Contact Modal
   const [isNewContactModalOpen, setIsNewContactModalOpen] = useState(false);
-  const [newCntName, setNewCntName] = useState('');
-  const [newCntRole, setNewCntRole] = useState('');
-  const [newCntEmail, setNewCntEmail] = useState('');
-  const [newCntPhone, setNewCntPhone] = useState('');
-  const [newCntDecisionRole, setNewCntDecisionRole] = useState<'decision_maker' | 'champion' | 'influencer' | 'blocker' | 'user'>('champion');
 
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
@@ -79,46 +68,40 @@ export const Customer360View: React.FC = () => {
     }
   }, [id, accounts]);
 
-  const handleCreateAccount = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAccName) return;
-
+  const handleCreateAccount = (data: NewAccountFormData) => {
     const created = crmStorage.addAccount({
-      name: newAccName,
-      industry: newAccIndustry || 'Servicios Corporativos',
-      employeeCount: Number(newAccEmployees),
-      annualRevenue: Number(newAccRevenue),
-      tier: newAccTier,
+      name: data.name,
+      industry: data.industry,
+      employeeCount: Number(data.employeeCount),
+      annualRevenue: Number(data.annualRevenue),
+      tier: data.tier,
       healthScore: 85,
-      website: `https://${newAccName.toLowerCase().replace(/\s+/g, '')}.com`,
-      assignedRepId: newAccRepId || (users[0]?.id ?? 'user-sofia'),
+      website: `https://${data.name.toLowerCase().replace(/\s+/g, '')}.com`,
+      assignedRepId: data.assignedRepId || (users[0]?.id ?? 'user-sofia'),
+      cuit: data.cuit,
+      province: data.province,
     });
 
     setIsNewAccountModalOpen(false);
     setSelectedAccount(created);
-    setNewAccName('');
   };
 
-  const handleCreateContact = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedAccount || !newCntName) return;
+  const handleCreateContact = (data: NewContactFormData) => {
+    if (!selectedAccount) return;
 
     crmStorage.addContact({
       accountId: selectedAccount.id,
-      name: newCntName,
-      role: newCntRole || 'Ejecutivo de Área',
-      email: newCntEmail,
-      phone: newCntPhone,
-      decisionRole: newCntDecisionRole,
+      name: data.name,
+      role: data.role,
+      email: data.email,
+      phone: data.phone,
+      decisionRole: data.decisionRole,
       sentiment: 'positive',
       lastContactDate: new Date().toISOString().split('T')[0],
       notes: 'Contacto agregado desde ficha Customer 360.',
     });
 
     setIsNewContactModalOpen(false);
-    setNewCntName('');
-    setNewCntEmail('');
-    setNewCntPhone('');
   };
 
   const filteredAccounts = accounts.filter((a) => {
@@ -475,211 +458,20 @@ export const Customer360View: React.FC = () => {
       </div>
 
       {/* New Account Modal */}
-      <Modal
+      <NewAccountModal
         open={isNewAccountModalOpen}
         onClose={() => setIsNewAccountModalOpen(false)}
-        labelledBy="new-account-title"
-        panelClassName="p-6 text-sm"
-      >
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-              <h2 id="new-account-title" className="text-lg font-semibold text-[var(--ink)]">
-                Nueva cuenta empresarial
-              </h2>
-              <button
-                onClick={() => setIsNewAccountModalOpen(false)}
-                aria-label="Cerrar"
-                className="text-[var(--muted)] hover:text-[var(--ink)] p-1 rounded-md"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateAccount} className="flex flex-col gap-4 mt-4">
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Nombre de la empresa *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Distribuidora Pampeana S.A."
-                  value={newAccName}
-                  onChange={(e) => setNewAccName(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Industria o sector *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Logística, Fintech, Salud..."
-                  value={newAccIndustry}
-                  onChange={(e) => setNewAccIndustry(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Segmento
-                  </label>
-                  <select
-                    value={newAccTier}
-                    onChange={(e) => setNewAccTier(e.target.value as any)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    <option value="Enterprise">Enterprise</option>
-                    <option value="Mid-Market">Mid-Market</option>
-                    <option value="Growth">Growth</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Colaboradores
-                  </label>
-                  <input
-                    type="number"
-                    value={newAccEmployees}
-                    onChange={(e) => setNewAccEmployees(Number(e.target.value))}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--line)] mt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewAccountModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition duration-150"
-                >
-                  Guardar cuenta
-                </button>
-              </div>
-            </form>
-      </Modal>
+        onSubmit={handleCreateAccount}
+        users={users}
+      />
 
       {/* New Contact Modal */}
-      <Modal
+      <NewContactModal
         open={isNewContactModalOpen && Boolean(selectedAccount)}
         onClose={() => setIsNewContactModalOpen(false)}
-        labelledBy="new-contact-title"
-        panelClassName="p-6 text-sm"
-      >
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-              <h2 id="new-contact-title" className="text-lg font-semibold text-[var(--ink)]">
-                Nuevo contacto para {selectedAccount?.name}
-              </h2>
-              <button
-                onClick={() => setIsNewContactModalOpen(false)}
-                aria-label="Cerrar"
-                className="text-[var(--muted)] hover:text-[var(--ink)] p-1 rounded-md"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateContact} className="flex flex-col gap-4 mt-4">
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Nombre completo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Mariano Benítez"
-                  value={newCntName}
-                  onChange={(e) => setNewCntName(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Cargo o puesto *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Gerente de Operaciones"
-                  value={newCntRole}
-                  onChange={(e) => setNewCntRole(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Correo electrónico
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="correo@empresa.com"
-                    value={newCntEmail}
-                    onChange={(e) => setNewCntEmail(e.target.value)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Teléfono / WhatsApp
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="+54 9 11..."
-                    value={newCntPhone}
-                    onChange={(e) => setNewCntPhone(e.target.value)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Rol en la decisión *
-                </label>
-                <select
-                  value={newCntDecisionRole}
-                  onChange={(e) => setNewCntDecisionRole(e.target.value as any)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                >
-                  <option value="decision_maker">Tomador de decisión (aprueba presupuestos)</option>
-                  <option value="champion">Promotor interno (impulsa el proyecto)</option>
-                  <option value="influencer">Evaluador técnico</option>
-                  <option value="blocker">Observador con objeciones</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--line)] mt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewContactModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition duration-150"
-                >
-                  Guardar contacto
-                </button>
-              </div>
-            </form>
-      </Modal>
+        onSubmit={handleCreateContact}
+        accountName={selectedAccount?.name}
+      />
     </div>
   );
 };

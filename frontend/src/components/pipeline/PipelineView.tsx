@@ -6,6 +6,7 @@ import { DealDetailModal } from './DealDetailModal';
 import { Modal } from '../common/Modal';
 import { UserAvatar } from '../common/UserAvatar';
 import { StageColumn } from './StageColumn';
+import { NewDealModal, type DealFormData } from './NewDealModal';
 import {
   DndContext,
   closestCorners,
@@ -425,155 +426,32 @@ export const PipelineView: React.FC = () => {
         />
       )}
 
-      {/* New Deal Modal */}
-      <Modal
-        open={isNewDealModalOpen}
+      {/* New Deal Modal with React Hook Form + Zod */}
+      <NewDealModal
+        isOpen={isNewDealModalOpen}
         onClose={() => setIsNewDealModalOpen(false)}
-        labelledBy="new-deal-title"
-        maxWidthClass="max-w-md"
-        panelClassName="p-6"
-      >
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-              <h2 id="new-deal-title" className="text-lg font-semibold text-[var(--ink)]">
-                Nueva oportunidad comercial
-              </h2>
-              <button
-                onClick={() => setIsNewDealModalOpen(false)}
-                aria-label="Cerrar"
-                className="text-[var(--muted)] hover:text-[var(--ink)] p-1 rounded-md"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateDeal} className="flex flex-col gap-4 mt-4 text-sm">
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Nombre de la oportunidad *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Implementación ERP Cloud Q4"
-                  value={newDealTitle}
-                  onChange={(e) => setNewDealTitle(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Valor estimado ($ USD)
-                  </label>
-                  <input
-                    type="number"
-                    min="1000"
-                    step="1000"
-                    value={newDealValue}
-                    onChange={(e) => setNewDealValue(Number(e.target.value))}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)] font-medium"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Prioridad
-                  </label>
-                  <select
-                    value={newDealPriority}
-                    onChange={(e) => setNewDealPriority(e.target.value as any)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    <option value="high">Alta</option>
-                    <option value="medium">Media</option>
-                    <option value="low">Baja</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Cliente o empresa *
-                </label>
-                <select
-                  value={newDealAccountId}
-                  onChange={(e) => setNewDealAccountId(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                >
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({acc.industry})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Etapa inicial
-                  </label>
-                  <select
-                    value={newDealStageId}
-                    onChange={(e) => setNewDealStageId(e.target.value)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    {stages.map((stg) => (
-                      <option key={stg.id} value={stg.id}>
-                        {stg.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Responsable
-                  </label>
-                  <select
-                    value={newDealRepId}
-                    onChange={(e) => setNewDealRepId(e.target.value)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Cierre estimado
-                </label>
-                <input
-                  type="date"
-                  value={newDealCloseDate}
-                  onChange={(e) => setNewDealCloseDate(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--line)] mt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewDealModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white rounded-lg text-sm font-semibold transition duration-150"
-                >
-                  Crear oportunidad
-                </button>
-              </div>
-            </form>
-      </Modal>
+        stages={stages}
+        accounts={accounts}
+        users={users}
+        defaultStageId={newDealStageId}
+        defaultRepId={activeUser?.id}
+        onSubmit={(data: DealFormData) => {
+          crmStorage.addDeal({
+            title: data.title,
+            value: data.value,
+            currency: data.currency,
+            stageId: data.stageId,
+            accountId: data.accountId,
+            assignedToId: data.assignedToId,
+            priority: data.priority,
+            expectedCloseDate: data.expectedCloseDate,
+            tags: ['nuevo'],
+          });
+          toast.success('Negocio registrado con éxito', {
+            description: data.title,
+          });
+        }}
+      />
 
       {/* Loss Reason Modal */}
       <Modal

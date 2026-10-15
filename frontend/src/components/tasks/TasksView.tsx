@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
 import { SalesTask, Interaction, Deal, Account, User } from '../../types/crm';
-import { Modal } from '../common/Modal';
+import { formatDueDateRelative, formatDateDisplay } from '../../utils/dateUtils';
+import { NewTaskModal, NewTaskFormData } from './NewTaskModal';
+import { NewInteractionModal, NewInteractionFormData } from './NewInteractionModal';
 import {
   CheckSquare,
   Square,
@@ -21,27 +23,15 @@ export const TasksView: React.FC = () => {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [users, setUsers] = useState<User[]>([]);
 
-  // New Task Modal
+  // Modals
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
-  const [taskTitle, setTaskTitle] = useState('');
-  const [taskDueDate, setTaskDueDate] = useState('2026-10-15');
-  const [taskPriority, setTaskPriority] = useState<'urgent' | 'high' | 'normal'>('high');
-  const [taskDealId, setTaskDealId] = useState('');
-
-  // New Interaction Form
   const [isLogInteractionOpen, setIsLogInteractionOpen] = useState(false);
-  const [intType, setIntType] = useState<'call' | 'email' | 'whatsapp' | 'meeting' | 'note'>('call');
-  const [intTitle, setIntTitle] = useState('');
-  const [intContent, setIntContent] = useState('');
-  const [intAccountId, setIntAccountId] = useState('');
 
   const refresh = () => {
     setTasks(crmStorage.getTasks());
     setInteractions(crmStorage.getInteractions());
     setDeals(crmStorage.getDeals());
-    const accs = crmStorage.getAccounts();
-    setAccounts(accs);
-    if (!intAccountId && accs.length > 0) setIntAccountId(accs[0].id);
+    setAccounts(crmStorage.getAccounts());
     setUsers(crmStorage.getUsers().filter((u) => u.tenantId === crmStorage.getActiveTenant().id));
   };
 
@@ -55,39 +45,30 @@ export const TasksView: React.FC = () => {
     crmStorage.toggleTask(id);
   };
 
-  const handleCreateTask = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!taskTitle) return;
-
+  const handleCreateTask = (data: NewTaskFormData) => {
     crmStorage.addTask({
-      title: taskTitle,
-      dueDate: taskDueDate,
-      priority: taskPriority,
+      title: data.title,
+      dueDate: data.dueDate,
+      priority: data.priority,
       completed: false,
-      dealId: taskDealId || undefined,
+      dealId: data.dealId || undefined,
       assignedToId: crmStorage.getActiveUser().id,
     });
 
     setIsNewTaskModalOpen(false);
-    setTaskTitle('');
   };
 
-  const handleCreateInteraction = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!intTitle || !intAccountId) return;
-
+  const handleCreateInteraction = (data: NewInteractionFormData) => {
     crmStorage.addInteraction({
-      accountId: intAccountId,
-      type: intType,
-      title: intTitle,
-      content: intContent,
+      accountId: data.accountId,
+      type: data.type,
+      title: data.title,
+      content: data.content,
       authorId: crmStorage.getActiveUser().id,
       sentimentRating: 'positive',
     });
 
     setIsLogInteractionOpen(false);
-    setIntTitle('');
-    setIntContent('');
   };
 
   return (
@@ -133,6 +114,7 @@ export const TasksView: React.FC = () => {
           <div className="flex flex-col gap-2.5">
             {tasks.map((task) => {
               const deal = deals.find((d) => d.id === task.dealId);
+              const dueInfo = formatDueDateRelative(task.dueDate);
 
               return (
                 <div
@@ -141,6 +123,8 @@ export const TasksView: React.FC = () => {
                   className={`p-4 rounded-xl border transition duration-150 cursor-pointer text-sm flex items-start gap-3.5 ${
                     task.completed
                       ? 'bg-[var(--paper)] border-[var(--line)] opacity-60'
+                      : !task.completed && dueInfo.isOverdue
+                      ? 'bg-rose-500/5 border-rose-300 dark:border-rose-800 hover:border-rose-500 shadow-xs'
                       : 'bg-[var(--card)] border-[var(--line)] hover:border-[var(--blue)] shadow-xs'
                   }`}
                 >
@@ -174,8 +158,14 @@ export const TasksView: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-[var(--muted)] mt-2">
-                      <span className="flex items-center gap-1">
-                        <Calendar size={13} /> {task.dueDate}
+                      <span
+                        className={`flex items-center gap-1.5 ${
+                          !task.completed && dueInfo.isOverdue
+                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                            : ''
+                        }`}
+                      >
+                        <Calendar size={13} /> {dueInfo.text}
                       </span>
                       {deal && <span className="truncate max-w-[150px]">Oportunidad: {deal.title}</span>}
                     </div>
@@ -263,168 +253,20 @@ export const TasksView: React.FC = () => {
       </div>
 
       {/* Modal Nueva Tarea */}
-      <Modal
+      <NewTaskModal
         open={isNewTaskModalOpen}
         onClose={() => setIsNewTaskModalOpen(false)}
-        labelledBy="new-task-title"
-        panelClassName="p-6 text-sm"
-      >
-            <h2 id="new-task-title" className="text-lg font-semibold text-[var(--ink)] pb-3 border-b border-[var(--line)]">
-              Crear tarea comercial
-            </h2>
-            <form onSubmit={handleCreateTask} className="flex flex-col gap-4 mt-4">
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Descripción de la tarea *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Enviar propuesta técnica revisada"
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Fecha límite
-                  </label>
-                  <input
-                    type="date"
-                    value={taskDueDate}
-                    onChange={(e) => setTaskDueDate(e.target.value)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Prioridad
-                  </label>
-                  <select
-                    value={taskPriority}
-                    onChange={(e) => setTaskPriority(e.target.value as any)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    <option value="normal">Normal</option>
-                    <option value="high">Alta</option>
-                    <option value="urgent">Urgente</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--line)] mt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewTaskModalOpen(false)}
-                  className="px-4 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition duration-150"
-                >
-                  Guardar tarea
-                </button>
-              </div>
-            </form>
-      </Modal>
+        onSubmit={handleCreateTask}
+        deals={deals}
+      />
 
       {/* Modal Registrar Actividad */}
-      <Modal
+      <NewInteractionModal
         open={isLogInteractionOpen}
         onClose={() => setIsLogInteractionOpen(false)}
-        labelledBy="log-interaction-title"
-        panelClassName="p-6 text-sm"
-      >
-            <h2 id="log-interaction-title" className="text-lg font-semibold text-[var(--ink)] pb-3 border-b border-[var(--line)]">
-              Registrar actividad con cliente
-            </h2>
-            <form onSubmit={handleCreateInteraction} className="flex flex-col gap-4 mt-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Tipo de contacto
-                  </label>
-                  <select
-                    value={intType}
-                    onChange={(e) => setIntType(e.target.value as any)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    <option value="call">Llamada telefónica</option>
-                    <option value="email">Correo electrónico</option>
-                    <option value="whatsapp">Mensaje WhatsApp</option>
-                    <option value="meeting">Reunión presencial / virtual</option>
-                    <option value="note">Nota interna</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                    Empresa
-                  </label>
-                  <select
-                    value={intAccountId}
-                    onChange={(e) => setIntAccountId(e.target.value)}
-                    className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                  >
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Título de la actividad *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. Llamada de revisión de cláusulas SLA"
-                  value={intTitle}
-                  onChange={(e) => setIntTitle(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-                  Detalle y compromisos acordados
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Puntos conversados, dudas planteadas y siguientes pasos..."
-                  value={intContent}
-                  onChange={(e) => setIntContent(e.target.value)}
-                  className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--line)] mt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsLogInteractionOpen(false)}
-                  className="px-4 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition duration-150"
-                >
-                  Guardar actividad
-                </button>
-              </div>
-            </form>
-      </Modal>
+        onSubmit={handleCreateInteraction}
+        accounts={accounts}
+      />
     </div>
   );
 };
