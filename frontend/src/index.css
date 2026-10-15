@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper: #F5F3EC;
+    --ink: #141414;
+    --blue: #2323FF;
+    --blue-ink: #1A1AD6;
+    --line: #D8D4C6;
+    --card: #FFFFFF;
+    --muted: #5B574A;
+    --subtle: #EAE6DB;
+    --surface-hover: #E3DFC9;
+    --border-strong: #BCB6A4;
+
+    --success: #059669;
+    --success-bg: #ECFDF5;
+    --warning: #D97706;
+    --warning-bg: #FFFBEB;
+    --danger: #DC2626;
+    --danger-bg: #FEF2F2;
+    --info: #2323FF;
+    --info-bg: #EFF6FF;
+
+    --font-display: 'Oswald', 'Archivo Narrow', sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* Micro-interaction timing — Hermes V2 keeps motion in the 120-180ms band */
+    --motion-fast: 120ms;
+    --motion-base: 160ms;
+  }
+
+  .dark {
+    --paper: #0E0E14;
+    --ink: #F2EFE4;
+    --blue: #5B5BFF;
+    --blue-ink: #8B8BFF;
+    --line: #2A2A38;
+    --card: #171722;
+    --muted: #A7A396;
+    --subtle: #1F1F2E;
+    --surface-hover: #262638;
+    --border-strong: #3F3F54;
+
+    --success: #34D399;
+    --success-bg: #064E3B;
+    --warning: #FBBF24;
+    --warning-bg: #78350F;
+    --danger: #F87171;
+    --danger-bg: #7F1D1D;
+    --info: #818CF8;
+    --info-bg: #1E1B4B;
+  }
+
+  * {
+    border-color: var(--line);
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    letter-spacing: -0.011em;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+}
+
+/* ---------------------------------------------------------------- utilities */
+@layer utilities {
+  /* Hermes V2 display face: condensed, reserved for the wordmark and the
+     big KPI numerals. Body copy stays on Inter for reading comfort. */
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.005em;
+  }
+
+  .animate-overlay-in {
+    animation: mefisto-overlay-in var(--motion-base) ease-out both;
+  }
+
+  .animate-modal-in {
+    animation: mefisto-modal-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Reveal actions on hover AND on keyboard focus: a control that only
+     appears for the mouse is invisible to a keyboard user. */
+  .reveal-on-hover {
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast) ease-out,
+      color var(--motion-fast) ease-out,
+      background-color var(--motion-fast) ease-out;
+  }
+  .group:hover .reveal-on-hover,
+  .group:focus-within .reveal-on-hover,
+  .reveal-on-hover:focus-visible {
+    opacity: 1;
+  }
+}
+
+@keyframes mefisto-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes mefisto-modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+/* ------------------------------------------------------------ accessibility */
+/* Unlayered on purpose: wins over Tailwind's `focus:outline-none` utilities,
+   so every interactive element keeps a visible keyboard focus ring (WCAG 2.4.7/2.4.11). */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Custom scrollbar in Hermes V2 aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* Honour the OS-level motion preference: no animation, no transition, no smoothing. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
