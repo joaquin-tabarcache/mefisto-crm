@@ -57,23 +57,68 @@ Demo vanilla, sin test runner. El QA es automatizado con navegador headless:
 - 0 errores de consola, 0 overflow horizontal en 1440px y 390px.
 - ≥ 55 fps en reposo.
 
-## 6. Orquestación con Herdr
+## 6. Orquestación con Orca
 
-Sesión esperada: workspace con tab del proyecto, panes hermanos.
+Sesión esperada: runtime de Orca activo con worktree, terminales, subagentes supervisados y navegador integrado (`https://www.onorca.dev/docs/cli/orchestration`).
+
+### Flujo de Orquestación Multi-Agente
+
+1. **Crear o vincular una corrida de orquestación:**
+   ```powershell
+   orca orchestration run-create --objective "<objetivo claro>" --json
+   orca orchestration run-list --json
+   ```
+
+2. **Despachar workers supervisados en pestañas visibles de Orca:**
+   ```powershell
+   # OpenCode (Code reviewer, QA, implementación puntual)
+   orca orchestration worker-start --spec "<tarea detallada>" --worktree current --agent opencode --json
+
+   # Antigravity (Arquitectura, frontend, diseño editorial)
+   orca orchestration worker-start --spec "<tarea detallada>" --worktree current --agent antigravity --json
+   ```
+
+3. **Monitorear y leer terminales de los workers:**
+   ```powershell
+   orca orchestration worker-list --json
+   orca orchestration worker-show --dispatch <dispatch_id> --json
+   orca terminal list --json
+   orca terminal read --terminal <terminal_handle> --limit 50 --json
+   ```
+
+4. **Buzón y mensajería reactiva:**
+   ```powershell
+   # Revisar mensajes entrantes (bloqueante opcional con --wait en ms)
+   orca orchestration check --terminal <coordinator_terminal> --wait 15000 --json
+
+   # Enviar instrucciones o respuestas a workers
+   orca orchestration send --from <terminal_handle> --to <target_handle> --type <tipo> --subject "<asunto>" --body "<body>" --json
+
+   # Confirmar recepción (ack)
+   orca orchestration check --terminal <coordinator_terminal> --ack <delivery_id> --json
+   ```
+
+5. **Liberación de workers al finalizar su tarea:**
+   ```powershell
+   orca orchestration worker-release --dispatch <dispatch_id> --json
+   ```
+
+### Navegación y Computer Use con Orca
 
 ```powershell
-herdr workspace list                      # ubicar el tab
-herdr pane split --current --direction right --cwd "$PWD" --no-focus
-herdr agent start <nombre> --kind agy --pane <pane-id>
-herdr agent prompt <nombre> "<instrucción>" --wait --timeout 300000
-herdr agent read <nombre> --source recent-unwrapped --lines 40
+orca status --json                        # verificar estado del runtime
+orca tab list --json                      # listar pestañas del navegador de Orca
+orca goto --url "http://127.0.0.1:5173/"  # navegar a la app en el navegador de Orca
+orca snapshot                             # inspeccionar árbol de accesibilidad y elementos
+orca click --element <ref>                # interactuar con elementos
+orca eval --expression "<js>"             # evaluar expresiones en la página
 ```
 
-Reglas:
-- Nombres de agente en minúsculas, únicos y estables (`mefisto-backend`, `mefisto-frontend`).
-- **Siempre `--wait`** al enviar trabajo: sin él el prompt se pierde en silencio.
-- Nada de `herdr server stop`, nada de cerrar panes ajenos.
-- IDs siempre leídos del JSON de respuesta, nunca supuestos.
+### Reglas de Orquestación:
+- **No trabajar en solitario**: Delegar tareas pesadas, refactors y revisiones de QA a workers supervisados (`opencode`, `antigravity`) en pestañas visibles de Orca.
+- **Monitorear sin encuestas infinitas**: Usar `orca orchestration check --wait` y `orca terminal read` para seguir el progreso del worker.
+- **Liberar recursos**: Usar `orca orchestration worker-release` una vez asentada la tarea.
+- **Usar exclusivamente Orca**: No utilizar herramientas externas no autorizadas.
 
 ## 7. Mappeo de tokens Bencho
 
