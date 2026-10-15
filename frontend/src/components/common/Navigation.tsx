@@ -1,66 +1,96 @@
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Kanban, BarChart3, Users, BookOpen, CheckSquare } from 'lucide-react';
 
 export type TabId = 'pipeline' | 'capacity' | 'customer360' | 'playbook' | 'tasks';
 
 interface NavigationProps {
-  activeTab: TabId;
-  onTabChange: (tab: TabId) => void;
+  activeTab?: TabId;
+  onTabChange?: (tab: TabId) => void;
   isManager: boolean;
   stalledCount?: number;
   pendingTasksCount?: number;
 }
 
+interface NavTabItem {
+  id: TabId;
+  path: string;
+  label: string;
+  icon: React.ReactNode;
+  badge?: number;
+}
+
 export const Navigation: React.FC<NavigationProps> = ({
-  activeTab,
   onTabChange,
   isManager,
   stalledCount = 0,
   pendingTasksCount = 0,
 }) => {
-  const tabs: { id: TabId; label: string; icon: React.ReactNode; badge?: number }[] = [
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const tabs: NavTabItem[] = [
     {
       id: 'pipeline',
+      path: '/ventas',
       label: 'Pipeline comercial',
       icon: <Kanban size={17} />,
       badge: stalledCount > 0 ? stalledCount : undefined,
     },
     {
       id: 'capacity',
+      path: '/equipo',
       label: 'Capacidad y metas',
       icon: <BarChart3 size={17} />,
     },
     {
       id: 'customer360',
+      path: '/cuentas',
       label: 'Cuentas y contactos',
       icon: <Users size={17} />,
     },
     {
       id: 'playbook',
+      path: '/guias',
       label: 'Playbooks de venta',
       icon: <BookOpen size={17} />,
     },
     {
       id: 'tasks',
+      path: '/tareas',
       label: 'Actividades y tareas',
       icon: <CheckSquare size={17} />,
       badge: pendingTasksCount > 0 ? pendingTasksCount : undefined,
     },
   ];
 
+  const currentPath = location.pathname;
+
+  const isTabActive = (tab: NavTabItem): boolean => {
+    if (tab.path === '/ventas') {
+      return currentPath === '/ventas' || currentPath === '/' || currentPath === '/hoy';
+    }
+    return currentPath.startsWith(tab.path);
+  };
+
+  const handleTabClick = (tab: NavTabItem) => {
+    navigate(tab.path);
+    onTabChange?.(tab.id);
+  };
+
   return (
     <nav className="border-b border-[var(--line)] bg-[var(--paper)] px-4 lg:px-8">
       <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto py-2.5 scrollbar-none">
         {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
+          const isActive = isTabActive(tab);
           return (
             <button
               key={tab.id}
-              onClick={() => onTabChange(tab.id)}
+              onClick={() => handleTabClick(tab)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex items-center gap-2.5 px-4 py-2.5 rounded-md text-sm font-medium transition-all duration-150 whitespace-nowrap ${
+              className={`flex items-center gap-2.5 px-4 py-2.5 rounded-md text-sm font-medium transition-all duration-150 whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[var(--card)] text-[var(--blue)] shadow-sm font-semibold border border-[var(--blue)]/30'
+                  ? 'bg-[var(--card)] text-[var(--blue)] shadow-xs font-semibold border border-[var(--blue)]/30'
                   : 'text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
               }`}
             >

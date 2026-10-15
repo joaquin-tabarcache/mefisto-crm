@@ -3,6 +3,7 @@ import { crmStorage } from '../../services/storage';
 import { Account, Contact, User, Deal } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
 import { Modal } from '../common/Modal';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   Users,
   Building2,
@@ -12,6 +13,7 @@ import {
   Search,
   ExternalLink,
   HeartPulse,
+  ArrowLeft,
 } from 'lucide-react';
 
 export const Customer360View: React.FC = () => {
@@ -41,6 +43,9 @@ export const Customer360View: React.FC = () => {
   const [newCntPhone, setNewCntPhone] = useState('');
   const [newCntDecisionRole, setNewCntDecisionRole] = useState<'decision_maker' | 'champion' | 'influencer' | 'blocker' | 'user'>('champion');
 
+  const { id } = useParams<{ id?: string }>();
+  const navigate = useNavigate();
+
   const refresh = () => {
     const accs = crmStorage.getAccounts();
     setAccounts(accs);
@@ -49,7 +54,12 @@ export const Customer360View: React.FC = () => {
     setUsers(usrs);
     setDeals(crmStorage.getDeals());
     if (accs.length > 0 && !selectedAccount) {
-      setSelectedAccount(accs[0]);
+      if (id) {
+        const matching = accs.find((a) => a.id === id);
+        setSelectedAccount(matching || accs[0]);
+      } else {
+        setSelectedAccount(accs[0]);
+      }
     }
   };
 
@@ -58,6 +68,15 @@ export const Customer360View: React.FC = () => {
     const unsub = crmStorage.subscribe(refresh);
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (id && accounts.length > 0) {
+      const found = accounts.find((a) => a.id === id);
+      if (found) {
+        setSelectedAccount(found);
+      }
+    }
+  }, [id, accounts]);
 
   const handleCreateAccount = (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,7 +199,10 @@ export const Customer360View: React.FC = () => {
               return (
                 <div
                   key={account.id}
-                  onClick={() => setSelectedAccount(account)}
+                  onClick={() => {
+                    setSelectedAccount(account);
+                    navigate(`/cuentas/${account.id}`);
+                  }}
                   className={`p-4 rounded-xl border transition cursor-pointer ${
                     isSelected
                       ? 'bg-[var(--card)] border-[var(--blue)] ring-2 ring-[var(--blue)]/30 shadow-sm'
@@ -206,7 +228,7 @@ export const Customer360View: React.FC = () => {
 
                   <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)]">
                     <span className="flex items-center gap-1.5 font-medium">
-                      <Users size={13} /> {cntCount} contactos
+                      <Users size={13} /> {cntCount} {cntCount === 1 ? 'contacto' : 'contactos'}
                     </span>
                     <div className="flex items-center gap-1.5 font-medium">
                       <span>Salud:</span>
@@ -230,6 +252,15 @@ export const Customer360View: React.FC = () => {
         {/* Right Column: Account Detail Dossier */}
         {selectedAccount ? (
           <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--line)] rounded-xl p-6 flex flex-col gap-6 shadow-xs">
+            {id && (
+              <button
+                onClick={() => navigate('/cuentas')}
+                className="lg:hidden inline-flex items-center gap-1.5 text-xs text-[var(--blue)] font-semibold mb-2 hover:underline"
+              >
+                <ArrowLeft size={14} />
+                <span>Volver a todas las cuentas</span>
+              </button>
+            )}
             {/* Account Hero Banner */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[var(--line)]">
               <div>

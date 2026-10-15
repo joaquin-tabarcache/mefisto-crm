@@ -94,9 +94,16 @@ export interface CrmState {
 
 const getStoredTheme = (): 'light' | 'dark' => {
   if (typeof window === 'undefined') return 'light';
-  const stored = localStorage.getItem(PREF_KEYS.THEME);
-  if (stored === 'dark' || stored === 'light') return stored;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    const stored = localStorage.getItem(PREF_KEYS.THEME);
+    if (stored === 'dark' || stored === 'light') return stored;
+    if (typeof window.matchMedia === 'function') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+  } catch {
+    // ignore
+  }
+  return 'light';
 };
 
 const getStoredSidebar = (): boolean => {
