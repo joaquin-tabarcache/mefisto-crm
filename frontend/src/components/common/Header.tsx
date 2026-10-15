@@ -3,6 +3,7 @@ import { useCrmStore } from '../../store/crmStore';
 import { Building2, Moon, Sun, Database, HardDrive } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
 import { BackupModal } from './BackupModal';
+import { ActionTooltip } from '../ui/tooltip';
 
 interface HeaderProps {
   onTenantChange?: () => void;
@@ -134,23 +135,25 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
 
             {/* Quick Actions (Theme & Backup / Data) */}
             <div className="hidden md:flex items-center gap-1.5">
-              <button
-                onClick={toggleTheme}
-                title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                className="p-2 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150 shadow-xs"
-              >
-                {isDarkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-              </button>
+              <ActionTooltip label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
+                <button
+                  onClick={toggleTheme}
+                  aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                  className="p-2 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150 shadow-xs cursor-pointer"
+                >
+                  {isDarkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+                </button>
+              </ActionTooltip>
 
-              <button
-                onClick={() => setIsBackupOpen(true)}
-                title="Copia de seguridad y gestión de datos"
-                aria-label="Copia de seguridad y gestión de datos"
-                className="p-2 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--subtle)] transition duration-150 shadow-xs"
-              >
-                <Database size={16} aria-hidden="true" />
-              </button>
+              <ActionTooltip label="Copia de seguridad y gestión de datos">
+                <button
+                  onClick={() => setIsBackupOpen(true)}
+                  aria-label="Copia de seguridad y gestión de datos"
+                  className="p-2 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--subtle)] transition duration-150 shadow-xs cursor-pointer"
+                >
+                  <Database size={16} aria-hidden="true" />
+                </button>
+              </ActionTooltip>
             </div>
           </div>
         </div>

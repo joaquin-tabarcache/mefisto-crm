@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Header } from './components/common/Header';
 import { Navigation } from './components/common/Navigation';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { Toaster } from './components/ui/sonner';
 import { useCrmStore } from './store/crmStore';
 
 // Lazy-loaded routes for optimal chunking and performance
@@ -123,6 +124,9 @@ export const App: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {/* Sonner Toasts for notifications and undo */}
+      <Toaster position="top-right" richColors />
     </div>
   );
 };

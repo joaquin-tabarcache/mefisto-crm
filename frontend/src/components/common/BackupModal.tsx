@@ -1,6 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { useCrmStore } from '../../store/crmStore';
-import { Download, Upload, RotateCcw, AlertTriangle, Check, X } from 'lucide-react';
+import { Download, Upload, RotateCcw, AlertTriangle, Check } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '../ui/dialog';
 
 interface BackupModalProps {
   isOpen: boolean;
@@ -13,8 +20,6 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
   const [confirmReset, setConfirmReset] = useState(false);
 
   const { exportBackup, importBackup, resetToDefaults } = useCrmStore();
-
-  if (!isOpen) return null;
 
   const handleExport = async () => {
     try {
@@ -75,26 +80,18 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl w-full max-w-md p-6 shadow-xl relative text-[var(--ink)]">
-        <button
-          onClick={onClose}
-          aria-label="Cerrar ventana"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition"
-        >
-          <X size={18} />
-        </button>
-
-        <h3 className="text-lg font-bold font-display text-[var(--ink)] mb-1">
-          Copia de seguridad y datos
-        </h3>
-        <p className="text-xs text-[var(--muted)] mb-5">
-          Tus datos se guardan de forma privada en la base de datos de este navegador (IndexedDB). Podés exportar un archivo JSON para llevarlos a otra computadora o restaurar los datos de ejemplo.
-        </p>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Copia de seguridad y datos</DialogTitle>
+          <DialogDescription>
+            Tus datos se guardan de forma privada en la base de datos de este navegador (IndexedDB). Podés exportar un archivo JSON para llevarlos a otra computadora o restaurar los datos de ejemplo.
+          </DialogDescription>
+        </DialogHeader>
 
         {statusMessage && (
           <div
-            className={`mb-4 p-3 rounded-lg text-xs flex items-center gap-2 ${
+            className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
               statusMessage.type === 'success'
                 ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30'
                 : 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-500/30'
@@ -105,11 +102,11 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-3 pt-2">
           {/* Export button */}
           <button
             onClick={handleExport}
-            className="w-full flex items-center justify-between p-3 rounded-lg border border-[var(--line)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] transition text-left group"
+            className="w-full flex items-center justify-between p-3 rounded-lg border border-[var(--line)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] transition text-left group cursor-pointer"
           >
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-md bg-[var(--blue)]/10 text-[var(--blue)]">
@@ -125,7 +122,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
           {/* Import button */}
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-between p-3 rounded-lg border border-[var(--line)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] transition text-left group"
+            className="w-full flex items-center justify-between p-3 rounded-lg border border-[var(--line)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] transition text-left group cursor-pointer"
           >
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400">
@@ -151,7 +148,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
           {!confirmReset ? (
             <button
               onClick={() => setConfirmReset(true)}
-              className="w-full flex items-center justify-between p-3 rounded-lg border border-dashed border-[var(--line)] hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition text-left group"
+              className="w-full flex items-center justify-between p-3 rounded-lg border border-dashed border-[var(--line)] hover:border-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20 transition text-left group cursor-pointer"
             >
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">
@@ -171,13 +168,13 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               <div className="flex gap-2">
                 <button
                   onClick={handleReset}
-                  className="flex-1 py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-md transition"
+                  className="flex-1 py-1.5 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-md transition cursor-pointer"
                 >
                   Sí, restablecer
                 </button>
                 <button
                   onClick={() => setConfirmReset(false)}
-                  className="py-1.5 px-3 border border-[var(--line)] bg-[var(--card)] hover:bg-[var(--subtle)] text-xs text-[var(--ink)] rounded-md transition"
+                  className="py-1.5 px-3 border border-[var(--line)] bg-[var(--card)] hover:bg-[var(--subtle)] text-xs text-[var(--ink)] rounded-md transition cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -185,7 +182,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

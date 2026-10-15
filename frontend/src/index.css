@@ -35,6 +35,25 @@
     /* Micro-interaction timing — Hermes V2 keeps motion in the 120-180ms band */
     --motion-fast: 120ms;
     --motion-base: 160ms;
+
+    /* Shadcn UI tokens mapped to Hermes V2 */
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --popover: var(--card);
+    --popover-foreground: var(--ink);
+    --primary: var(--blue);
+    --primary-foreground: #ffffff;
+    --secondary: var(--subtle);
+    --secondary-foreground: var(--ink);
+    --muted-foreground: var(--muted);
+    --accent: var(--subtle);
+    --accent-foreground: var(--ink);
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--blue);
+    --radius: 0.5rem;
   }
 
   .dark {
@@ -62,6 +81,24 @@
     --whatsapp-hover: #15803d;
     --whatsapp-active: #166534;
     --whatsapp-glow: rgba(37, 211, 102, 0.38);
+
+    /* Shadcn dark mode mappings */
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --popover: var(--card);
+    --popover-foreground: var(--ink);
+    --primary: var(--blue);
+    --primary-foreground: #ffffff;
+    --secondary: var(--subtle);
+    --secondary-foreground: var(--ink);
+    --muted-foreground: var(--muted);
+    --accent: var(--subtle);
+    --accent-foreground: var(--ink);
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--blue);
   }
 
   * {
