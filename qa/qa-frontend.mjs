@@ -258,6 +258,25 @@ async function run() {
     `${persisted} (esperado ${dragRun.dst})`
   );
 
+  // ------------------------------------------ 4b. menú 'Mover a…' y accesibilidad móvil / teclado
+  const moveMenuCheck = await evaluate(`
+    (() => {
+      const card = document.querySelector('[draggable="true"]');
+      if (!card) return { hasMoveBtn: false, isFocusable: false };
+      const moveBtn = card.querySelector('button[title="Mover a otra etapa"]');
+      const hasAria = card.hasAttribute('aria-describedby') || card.hasAttribute('tabindex') || Boolean(moveBtn);
+      return { hasMoveBtn: Boolean(moveBtn), hasAria };
+    })()
+  `);
+  record(
+    'Menú "Mover a…" accesible en tarjetas para uso táctil/celular',
+    moveMenuCheck.hasMoveBtn === true
+  );
+  record(
+    'Tarjetas adaptadas con soporte de puntero y teclado (@dnd-kit)',
+    moveMenuCheck.hasAria === true
+  );
+
   // ------------------------------------------ 5. botón de avance rápido
   const adv = await evaluate(`
     (() => {

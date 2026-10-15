@@ -1,6 +1,17 @@
 import React, { useRef, useState } from 'react';
+import { useDraggable } from '@dnd-kit/core';
+import { CSS } from '@dnd-kit/utilities';
 import { Deal, Stage, Account, User, Contact } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
+import { UserAvatar } from '../common/UserAvatar';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from '../ui/dropdown-menu';
 import {
   Clock,
   TrendingUp,
@@ -9,11 +20,13 @@ import {
   Building,
   ChevronRight,
   Eye,
+  ArrowRightLeft,
 } from 'lucide-react';
 
 interface DealCardProps {
   deal: Deal;
   stage: Stage;
+  allStages?: Stage[];
   account?: Account;
   rep?: User;
   contact?: Contact;
@@ -21,11 +34,13 @@ interface DealCardProps {
   onDragEnd: (e: React.DragEvent) => void;
   onClick: (deal: Deal) => void;
   onAdvanceStage?: (deal: Deal) => void;
+  onMoveStage?: (deal: Deal, targetStageId: string) => void;
 }
 
 export const DealCard: React.FC<DealCardProps> = ({
   deal,
   stage,
+  allStages = [],
   account,
   rep,
   contact,
@@ -33,14 +48,29 @@ export const DealCard: React.FC<DealCardProps> = ({
   onDragEnd,
   onClick,
   onAdvanceStage,
+  onMoveStage,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const [isNativeDragging, setIsNativeDragging] = useState(false);
+
+  // @dnd-kit integration for touch and keyboard accessibility
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    isDragging: isDndDragging,
+  } = useDraggable({
+    id: deal.id,
+    data: { type: 'deal', deal, stage },
+  });
 
   const isStalled = stage.slaDays > 0 && deal.daysInStage > stage.slaDays;
   const isWon = deal.isClosedWon || stage.winProbability === 1.0;
   const isLost = deal.isClosedLost || stage.winProbability === 0.0;
+
+  const isDragging = isNativeDragging || isDndDragging;
 
   const getPriorityBadge = () => {
     switch (deal.priority) {
@@ -77,16 +107,29 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   const probTheme = getProbabilityTheme(deal.calculatedProbability);
 
+  const style: React.CSSProperties = {
+    transform: transform ? CSS.Translate.toString(transform) : undefined,
+  };
+
+  // Combine ref for native inspection and dnd-kit
+  const handleRef = (node: HTMLDivElement | null) => {
+    cardRef.current = node;
+    setNodeRef(node);
+  };
+
   return (
     <div
-      ref={cardRef}
+      ref={handleRef}
+      style={style}
       draggable={true}
+      {...attributes}
+      {...listeners}
       onDragStart={(e) => {
-        setIsDragging(true);
+        setIsNativeDragging(true);
         onDragStart(e, deal);
       }}
       onDragEnd={(e) => {
-        setIsDragging(false);
+        setIsNativeDragging(false);
         onDragEnd(e);
       }}
       onMouseEnter={() => setIsHovered(true)}
@@ -94,7 +137,7 @@ export const DealCard: React.FC<DealCardProps> = ({
       onClick={() => onClick(deal)}
       className={`group relative bg-[var(--card)] border rounded-lg p-4 cursor-grab active:cursor-grabbing select-none transition-all duration-150 ${
         isDragging
-          ? 'opacity-40 border-dashed border-[var(--blue)] ring-2 ring-[var(--blue)] scale-95'
+          ? 'opacity-40 border-dashed border-[var(--blue)] ring-2 ring-[var(--blue)] scale-95 z-30'
           : isHovered
           ? 'border-[var(--blue)]/50 shadow-sm -translate-y-0.5'
           : isStalled
@@ -172,21 +215,16 @@ export const DealCard: React.FC<DealCardProps> = ({
         />
       </div>
 
-      {/* Footer: Owner Avatar, Drag Handle & Keyboard-reachable actions */}
+      {/* Footer: Owner Avatar, Drag Handle & Keyboard/Touch accessible actions */}
       <div className="mt-3.5 pt-2.5 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0" title={`Asignado a ${rep?.name || 'Sin asignar'}`}>
-          <img
-            src={rep?.avatar}
-            alt={rep?.name}
-            className="w-5 h-5 rounded-full object-cover ring-1 ring-[var(--line)]"
-          />
+          <UserAvatar name={rep?.name || 'Vendedor'} avatar={rep?.avatar} size="sm" />
           <span className="text-[var(--muted)] font-medium truncate">
-            {rep?.name.split(' ')[0]}
+            {rep?.name?.split(' ')[0] || 'Vendedor'}
           </span>
         </div>
 
-        {/* These actions are revealed on hover *and* on keyboard focus, so the
-            card stays actionable without a pointer. */}
+        {/* Actions bar: View, Fast Advance, and "Mover a..." menu for mobile/touch */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={(e) => {
@@ -195,7 +233,7 @@ export const DealCard: React.FC<DealCardProps> = ({
             }}
             title="Ver ficha"
             aria-label={`Ver ficha de ${deal.title}`}
-            className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium"
+            className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium cursor-pointer"
           >
             <Eye size={13} />
             <span>Ver ficha</span>
@@ -209,11 +247,48 @@ export const DealCard: React.FC<DealCardProps> = ({
               }}
               title="Avanzar etapa"
               aria-label={`Avanzar ${deal.title} a la siguiente etapa`}
-              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium btn-press group/adv"
+              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium btn-press group/adv cursor-pointer"
             >
               <span>Avanzar</span>
               <ChevronRight size={13} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" />
             </button>
+          )}
+
+          {/* Contextual "Mover a…" menu for mobile without dragging */}
+          {allStages.length > 0 && onMoveStage && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  onClick={(e) => e.stopPropagation()}
+                  title="Mover a otra etapa"
+                  aria-label={`Mover negocio ${deal.title} a otra etapa`}
+                  className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
+                >
+                  <ArrowRightLeft size={13} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel>Mover a etapa…</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {allStages.map((stg) => {
+                  const isCurrent = stg.id === deal.stageId;
+                  return (
+                    <DropdownMenuItem
+                      key={stg.id}
+                      disabled={isCurrent}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMoveStage(deal, stg.id);
+                      }}
+                      className="cursor-pointer text-xs flex items-center justify-between"
+                    >
+                      <span>{stg.name}</span>
+                      {isCurrent && <span className="text-[10px] text-[var(--muted)] font-normal">(actual)</span>}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
 
           <GripVertical

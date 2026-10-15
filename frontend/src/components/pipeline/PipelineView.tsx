@@ -2,9 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
 import { Deal, Stage, Account, User, Contact, Interaction } from '../../types/crm';
 import { formatCurrency, formatPercentage } from '../../lib/utils';
-import { DealCard } from './DealCard';
 import { DealDetailModal } from './DealDetailModal';
 import { Modal } from '../common/Modal';
+import { UserAvatar } from '../common/UserAvatar';
+import { StageColumn } from './StageColumn';
+import {
+  DndContext,
+  closestCorners,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { toast } from '../ui/sonner';
 import {
   Plus,
   TrendingUp,
@@ -107,6 +119,29 @@ export const PipelineView: React.FC = () => {
     setDraggedDeal(null);
   };
 
+  // @dnd-kit sensors with touch delay/distance and keyboard navigation
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDndDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over) return;
+    const dealId = String(active.id);
+    const targetStageId = String(over.id);
+    const dealToMove = deals.find((d) => d.id === dealId);
+    if (!dealToMove || dealToMove.stageId === targetStageId) return;
+
+    handleStageTransition(dealToMove, targetStageId);
+  };
+
   const handleStageTransition = (deal: Deal, targetStageId: string) => {
     const targetStage = stages.find((s) => s.id === targetStageId);
     if (!targetStage) return;
@@ -123,6 +158,20 @@ export const PipelineView: React.FC = () => {
         spread: 70,
         origin: { y: 0.6 },
         colors: ['#2323FF', '#10B981', '#F59E0B', '#3B82F6'],
+      });
+      toast.success('¡Felicitaciones! Venta cerrada ganada', {
+        description: `${deal.title} (${formatCurrency(deal.value)})`,
+      });
+    } else {
+      const originStageId = deal.stageId;
+      toast.success(`Negocio movido a "${targetStage.name}"`, {
+        description: deal.title,
+        action: {
+          label: 'Deshacer',
+          onClick: () => {
+            crmStorage.updateDealStage(deal.id, originStageId);
+          },
+        },
       });
     }
 
@@ -281,7 +330,7 @@ export const PipelineView: React.FC = () => {
                     : 'bg-[var(--card)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]'
                 }`}
               >
-                <img src={u.avatar} alt={u.name} className="w-4 h-4 rounded-full object-cover" />
+                <UserAvatar name={u.name} avatar={u.avatar} size="sm" className="w-4 h-4 text-[8px]" />
                 <span>{u.name.split(' ')[0]}</span>
                 <span className="opacity-70 font-semibold">({count})</span>
               </button>
@@ -302,115 +351,63 @@ export const PipelineView: React.FC = () => {
         </div>
       </div>
 
-      {/* Spacious Horizontally Scrollable Kanban Board */}
-      <div className="w-full overflow-x-auto py-6 pb-12 scrollbar-thin">
-        <div className="flex gap-4 min-w-max px-2">
-          {stages.map((stage) => {
-            const stageDeals = filteredDeals.filter((d) => d.stageId === stage.id);
-            const stageValue = stageDeals.reduce((sum, d) => sum + d.value, 0);
-            const isDragOver = dragOverStageId === stage.id;
-            const isWonStage = stage.winProbability === 1.0;
-            const isLostStage = stage.winProbability === 0.0;
+      {/* Spacious Horizontally Scrollable Kanban Board with @dnd-kit */}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragEnd={handleDndDragEnd}
+        accessibility={{
+          announcements: {
+            onDragStart({ active }) {
+              const d = deals.find((deal) => deal.id === active.id);
+              return `Seleccionaste el negocio ${d?.title || ''}. Usá las flechas del teclado para moverlo entre etapas.`;
+            },
+            onDragOver({ over }) {
+              if (!over) return '';
+              const stg = stages.find((s) => s.id === over.id);
+              return `Sobre etapa ${stg?.name || over.id}.`;
+            },
+            onDragEnd({ over }) {
+              if (!over) return 'Movimiento cancelado.';
+              const stg = stages.find((s) => s.id === over.id);
+              return `Negocio movido a ${stg?.name || over.id}.`;
+            },
+            onDragCancel() {
+              return 'Movimiento cancelado.';
+            },
+          },
+        }}
+      >
+        <div className="w-full overflow-x-auto py-6 pb-12 scrollbar-thin">
+          <div className="flex gap-4 min-w-max px-2">
+            {stages.map((stage) => {
+              const stageDeals = filteredDeals.filter((d) => d.stageId === stage.id);
 
-            // Hermes V2 uses one accent only. Stage colour is reserved for the
-            // two terminal states, which are genuinely semantic.
-            const accentClass = isWonStage
-              ? 'bg-emerald-500'
-              : isLostStage
-              ? 'bg-rose-500'
-              : 'bg-[var(--blue)]';
-
-            return (
-              <div
-                key={stage.id}
-                onDragOver={(e) => handleDragOver(e, stage.id)}
-                onDragLeave={(e) => handleDragLeave(e, stage.id)}
-                onDrop={(e) => handleDrop(e, stage.id)}
-                className={`flex flex-col w-[320px] min-w-[320px] bg-[var(--paper)] border rounded-xl transition-all duration-150 overflow-hidden ${
-                  isDragOver
-                    ? 'border-[var(--blue)] ring-2 ring-[var(--blue)]/40 bg-blue-500/5 scale-[1.01]'
-                    : 'border-[var(--line)]'
-                }`}
-              >
-                {/* Column Top Accent Line */}
-                <div className={`h-1 w-full ${accentClass}`} />
-
-                {/* Column Header */}
-                <div className="p-4 bg-[var(--card)] border-b border-[var(--line)] flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-[var(--ink)]">
-                        {stage.name}
-                      </span>
-                    </div>
-                    <span className="text-xs font-semibold bg-[var(--subtle)] px-2.5 py-0.5 rounded-full text-[var(--muted)]">
-                      {stageDeals.length}
-                    </span>
-                  </div>
-
-                  {/* Stage Metrics */}
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--line)]/50">
-                    <span className="font-bold text-sm text-[var(--ink)]">
-                      {formatCurrency(stageValue)}
-                    </span>
-                    <span className="text-xs text-[var(--blue)] font-semibold">
-                      {formatPercentage(stage.winProbability)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Cards Container (Drop Zone) */}
-                <div className="p-3 flex-1 flex flex-col gap-3 min-h-[440px] overflow-y-auto max-h-[700px]">
-                  {/* Dropzone visual hint when dragging over */}
-                  {isDragOver && (
-                    <div className="py-3 px-4 border-2 border-dashed border-[var(--blue)] bg-blue-500/10 rounded-lg text-center text-xs font-semibold text-[var(--blue)] animate-pulse">
-                      Soltar aquí en {stage.name}
-                    </div>
-                  )}
-
-                  {stageDeals.length === 0 && !isDragOver ? (
-                    <div className="h-40 flex flex-col items-center justify-center border-2 border-dashed border-[var(--line)] rounded-lg text-xs text-[var(--muted)]">
-                      <Layers size={22} className="mb-1.5 opacity-40" />
-                      <span>Sin oportunidades</span>
-                    </div>
-                  ) : (
-                    stageDeals.map((deal) => {
-                      const account = accounts.find((a) => a.id === deal.accountId);
-                      const rep = users.find((u) => u.id === deal.assignedToId);
-                      const contact = contacts.find((c) => c.accountId === deal.accountId);
-
-                      return (
-                        <DealCard
-                          key={deal.id}
-                          deal={deal}
-                          stage={stage}
-                          account={account}
-                          rep={rep}
-                          contact={contact}
-                          onDragStart={handleDragStart}
-                          onDragEnd={handleDragEnd}
-                          onClick={(d) => setSelectedDealForDetail(d)}
-                          onAdvanceStage={handleAdvanceToNextStage}
-                        />
-                      );
-                    })
-                  )}
-
-                  {/* Quick Add Button inside Column */}
-                  {!isWonStage && !isLostStage && (
-                    <button
-                      onClick={() => openNewDealInStage(stage.id)}
-                      className="w-full py-2.5 border border-dashed border-[var(--line)] hover:border-[var(--blue)] hover:text-[var(--blue)] text-[var(--muted)] rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition bg-transparent hover:bg-[var(--card)]"
-                    >
-                      <Plus size={14} /> Añadir oportunidad
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              return (
+                <StageColumn
+                  key={stage.id}
+                  stage={stage}
+                  stages={stages}
+                  stageDeals={stageDeals}
+                  accounts={accounts}
+                  users={users}
+                  contacts={contacts}
+                  nativeDragOverStageId={dragOverStageId}
+                  onNativeDragStart={handleDragStart}
+                  onNativeDragEnd={handleDragEnd}
+                  onNativeDragOver={handleDragOver}
+                  onNativeDragLeave={handleDragLeave}
+                  onNativeDrop={handleDrop}
+                  onSelectDeal={(d) => setSelectedDealForDetail(d)}
+                  onAdvanceStage={handleAdvanceToNextStage}
+                  onMoveStage={(d, targetStageId) => handleStageTransition(d, targetStageId)}
+                  onQuickAdd={openNewDealInStage}
+                />
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </DndContext>
 
       {/* Deal Detail Inspection Drawer / Modal */}
       {selectedDealForDetail && (
