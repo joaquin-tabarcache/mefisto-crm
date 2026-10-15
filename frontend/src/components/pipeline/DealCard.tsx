@@ -209,10 +209,10 @@ export const DealCard: React.FC<DealCardProps> = ({
               }}
               title="Avanzar etapa"
               aria-label={`Avanzar ${deal.title} a la siguiente etapa`}
-              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium"
+              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium btn-press group/adv"
             >
               <span>Avanzar</span>
-              <ChevronRight size={13} />
+              <ChevronRight size={13} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" />
             </button>
           )}
 

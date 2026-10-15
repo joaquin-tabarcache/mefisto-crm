@@ -158,9 +158,9 @@ export const TasksView: React.FC = () => {
                     className="mt-0.5 text-[var(--blue)] shrink-0 rounded"
                   >
                     {task.completed ? (
-                      <CheckSquare size={18} aria-hidden="true" />
+                      <CheckSquare size={18} aria-hidden="true" className="animate-pop text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Square size={18} aria-hidden="true" />
+                      <Square size={18} aria-hidden="true" className="transition-transform duration-150 hover:scale-110" />
                     )}
                   </button>
 
@@ -219,7 +219,7 @@ export const TasksView: React.FC = () => {
                   case 'email':
                     return <Mail size={14} className={accent} aria-hidden="true" />;
                   case 'whatsapp':
-                    return <MessageCircle size={14} className={accent} aria-hidden="true" />;
+                    return <MessageCircle size={14} className="text-[#15803d] dark:text-[#16a34a]" aria-hidden="true" />;
                   case 'meeting':
                     return <Users size={14} className={accent} aria-hidden="true" />;
                   default:

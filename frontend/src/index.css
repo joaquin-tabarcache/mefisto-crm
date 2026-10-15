@@ -22,6 +22,12 @@
     --info: #2323FF;
     --info-bg: #EFF6FF;
 
+    /* WhatsApp brand palette — calibrated for WCAG AA contrast (>=4.5:1 on white) */
+    --whatsapp: #15803d;
+    --whatsapp-hover: #166534;
+    --whatsapp-active: #14532d;
+    --whatsapp-glow: rgba(37, 211, 102, 0.28);
+
     --font-display: 'Oswald', 'Archivo Narrow', sans-serif;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
@@ -51,6 +57,11 @@
     --danger-bg: #7F1D1D;
     --info: #818CF8;
     --info-bg: #1E1B4B;
+
+    --whatsapp: #16a34a;
+    --whatsapp-hover: #15803d;
+    --whatsapp-active: #166534;
+    --whatsapp-glow: rgba(37, 211, 102, 0.38);
   }
 
   * {
@@ -87,6 +98,49 @@
     animation: mefisto-modal-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
+  .animate-pop {
+    animation: mefisto-pop 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  }
+
+  .animate-whatsapp-pulse {
+    animation: mefisto-whatsapp-glow 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Interactive tactile press at 0ms (ui-animation rule: tappable controls press at 0ms) */
+  .btn-press {
+    touch-action: manipulation;
+    transition:
+      transform var(--motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+      background-color var(--motion-fast) ease-out,
+      border-color var(--motion-fast) ease-out,
+      box-shadow var(--motion-fast) ease-out;
+  }
+  .btn-press:active {
+    transform: scale(0.97);
+    transition-duration: 0ms;
+  }
+
+  /* WhatsApp CTA button: green, responsive hover lift, instant active press */
+  .btn-whatsapp {
+    background-color: var(--whatsapp);
+    color: #ffffff;
+    touch-action: manipulation;
+    transition:
+      background-color var(--motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+      transform var(--motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow var(--motion-fast) cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-whatsapp:hover {
+    background-color: var(--whatsapp-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px var(--whatsapp-glow);
+  }
+  .btn-whatsapp:active {
+    background-color: var(--whatsapp-active);
+    transform: scale(0.97) translateY(0);
+    transition-duration: 0ms;
+  }
+
   /* Reveal actions on hover AND on keyboard focus: a control that only
      appears for the mouse is invisible to a keyboard user. */
   .reveal-on-hover {
@@ -111,6 +165,21 @@
 @keyframes mefisto-modal-in {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
   to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+@keyframes mefisto-pop {
+  0%   { transform: scale(0.75); opacity: 0; }
+  70%  { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
+@keyframes mefisto-whatsapp-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--whatsapp-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(37, 211, 102, 0);
+  }
 }
 
 /* ------------------------------------------------------------ accessibility */

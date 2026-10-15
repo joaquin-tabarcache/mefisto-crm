@@ -374,19 +374,29 @@ export const Customer360View: React.FC = () => {
                               href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`}
                               target="_blank"
                               rel="noreferrer"
-                              aria-label={`Escribir por WhatsApp a ${contact.name}`}
-                              className="p-2 rounded-lg bg-[var(--subtle)] text-[var(--muted)] hover:bg-[var(--blue)] hover:text-white transition duration-150"
+                              aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
+                              title={`Escribir por WhatsApp a ${contact.name}`}
+                              className="group/wa p-2 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 hover:bg-[#15803d] dark:hover:bg-[#16a34a] hover:text-white hover:border-transparent active:scale-95 transition-all duration-150 touch-manipulation hover:shadow-[0_2px_8px_var(--whatsapp-glow)]"
                             >
-                              <MessageCircle size={16} aria-hidden="true" />
+                              <MessageCircle
+                                size={16}
+                                aria-hidden="true"
+                                className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
+                              />
                             </a>
                           )}
                           {contact.email && (
                             <a
                               href={`mailto:${contact.email}`}
                               aria-label={`Enviar correo a ${contact.name}`}
-                              className="p-2 rounded-lg bg-[var(--subtle)] text-[var(--muted)] hover:bg-[var(--blue)] hover:text-white transition duration-150"
+                              title={`Enviar correo a ${contact.name}`}
+                              className="group/mail p-2 rounded-lg bg-[var(--subtle)] text-[var(--muted)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation"
                             >
-                              <Mail size={16} aria-hidden="true" />
+                              <Mail
+                                size={16}
+                                aria-hidden="true"
+                                className="transition-transform duration-200 group-hover/mail:scale-110"
+                              />
                             </a>
                           )}
                         </div>

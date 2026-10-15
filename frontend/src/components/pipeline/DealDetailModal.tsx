@@ -9,6 +9,7 @@ import {
   Clock,
   TrendingUp,
   MessageSquare,
+  MessageCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -158,6 +159,25 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
                   ? 'Promotor interno'
                   : contact.decisionRole}
               </span>
+            )}
+            {contact?.phone && (
+              <div className="mt-3 pt-2.5 border-t border-[var(--line)] flex items-center justify-between">
+                <span className="text-xs text-[var(--muted)]">{contact.phone}</span>
+                <a
+                  href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-whatsapp group/wa shadow-xs"
+                >
+                  <MessageCircle
+                    size={13}
+                    aria-hidden="true"
+                    className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
+                  />
+                  <span>WhatsApp</span>
+                </a>
+              </div>
             )}
           </div>
         </div>

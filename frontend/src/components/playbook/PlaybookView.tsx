@@ -27,6 +27,7 @@ export const PlaybookView: React.FC = () => {
   const [repName, setRepName] = useState('Sofía Albarracín');
   const [repTitle, setRepTitle] = useState('Senior Account Executive');
   const [copiedTemplate, setCopiedTemplate] = useState(false);
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
 
   const handleCopyScript = (script: string, id: string) => {
     navigator.clipboard.writeText(script);
@@ -49,8 +50,10 @@ export const PlaybookView: React.FC = () => {
   };
 
   const handleLaunchWhatsApp = () => {
+    setSendingWhatsApp(true);
     const text = encodeURIComponent(getRenderedTemplateBody());
     window.open(`https://wa.me/?text=${text}`, '_blank');
+    setTimeout(() => setSendingWhatsApp(false), 2200);
   };
 
   const handleLaunchEmail = () => {
@@ -270,15 +273,18 @@ export const PlaybookView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <button
                 onClick={handleCopyTemplate}
-                className="flex-1 flex items-center justify-center gap-2 border border-[var(--line)] bg-[var(--paper)] hover:bg-[var(--subtle)] text-[var(--ink)] py-2.5 px-3 rounded-lg text-xs font-semibold transition"
+                aria-label="Copiar texto de la plantilla"
+                className="flex-1 flex items-center justify-center gap-2 border border-[var(--line)] bg-[var(--paper)] hover:bg-[var(--subtle)] text-[var(--ink)] py-2.5 px-3 rounded-lg text-xs font-semibold btn-press group/copy"
               >
                 {copiedTemplate ? (
                   <>
-                    <Check size={14} className="text-emerald-500" /> ¡Copiado!
+                    <Check size={14} className="text-emerald-600 dark:text-emerald-400 animate-pop" aria-hidden="true" />
+                    <span>¡Copiado!</span>
                   </>
                 ) : (
                   <>
-                    <Copy size={14} /> Copiar texto
+                    <Copy size={14} className="transition-transform duration-200 group-hover/copy:scale-110" aria-hidden="true" />
+                    <span>Copiar texto</span>
                   </>
                 )}
               </button>
@@ -286,16 +292,37 @@ export const PlaybookView: React.FC = () => {
               {selectedTemplate.channel === 'whatsapp' ? (
                 <button
                   onClick={handleLaunchWhatsApp}
-                  className="flex-1 flex items-center justify-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white py-2.5 px-3 rounded-lg text-xs font-semibold transition duration-150"
+                  aria-label="Enviar plantilla por WhatsApp"
+                  className="flex-1 flex items-center justify-center gap-2 btn-whatsapp py-2.5 px-4 rounded-lg text-xs font-semibold group/wa shadow-xs"
                 >
-                  <MessageCircle size={15} aria-hidden="true" /> Abrir en WhatsApp
+                  {sendingWhatsApp ? (
+                    <>
+                      <Check size={15} aria-hidden="true" className="animate-pop text-white" />
+                      <span>¡Abriendo WhatsApp!</span>
+                    </>
+                  ) : (
+                    <>
+                      <MessageCircle
+                        size={15}
+                        aria-hidden="true"
+                        className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
+                      />
+                      <span>Enviar por WhatsApp</span>
+                    </>
+                  )}
                 </button>
               ) : (
                 <button
                   onClick={handleLaunchEmail}
-                  className="flex-1 flex items-center justify-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white py-2.5 px-3 rounded-lg text-xs font-semibold transition duration-150"
+                  aria-label="Redactar correo con la plantilla"
+                  className="flex-1 flex items-center justify-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white py-2.5 px-3 rounded-lg text-xs font-semibold btn-press group/mail shadow-xs"
                 >
-                  <Mail size={15} aria-hidden="true" /> Redactar correo
+                  <Mail
+                    size={15}
+                    aria-hidden="true"
+                    className="transition-transform duration-200 group-hover/mail:scale-110"
+                  />
+                  <span>Redactar correo</span>
                 </button>
               )}
             </div>
