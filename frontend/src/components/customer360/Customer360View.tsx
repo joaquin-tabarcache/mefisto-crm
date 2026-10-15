@@ -2,14 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
 import { Account, Contact, User, Deal } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
-import { Modal } from '../common/Modal';
 import { ActionTooltip } from '../ui/tooltip';
 import { useParams, useNavigate } from 'react-router-dom';
 import { NewAccountModal, NewAccountFormData } from './NewAccountModal';
 import { NewContactModal, NewContactFormData } from './NewContactModal';
 import {
   Users,
-  Building2,
   Mail,
   MessageCircle,
   Plus,
@@ -157,6 +155,7 @@ export const Customer360View: React.FC = () => {
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
+            aria-label="Filtrar por segmento"
             className="bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-xs text-[var(--ink)] font-medium focus:outline-none cursor-pointer"
           >
             <option value="all">Todos los segmentos</option>

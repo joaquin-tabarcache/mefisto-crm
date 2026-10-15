@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Modal } from '../common/Modal';
 import { isValidArgentinePhone, formatArgentinePhoneNumber } from '../../utils/phoneUtils';
-import { DecisionRole } from '../../types/crm';
 
 const newContactSchema = z.object({
   name: z.string().trim().min(2, 'Ingresá el nombre y apellido del contacto (mínimo 2 caracteres).'),

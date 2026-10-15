@@ -54,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
                     Mefisto <span className="text-[var(--blue)]">CRM</span>
                   </span>
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--subtle)] text-[var(--muted)] border border-[var(--line)]"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--subtle)] text-[var(--muted)] border border-[var(--line)]"
                     title="Los datos se guardan de forma privada en el almacenamiento IndexedDB de este navegador"
                   >
                     <HardDrive size={10} className="text-emerald-500" />

@@ -65,7 +65,7 @@ export function validateAndFormatArgentinePhone(rawPhone: string): PhoneValidati
   }
 
   const e164 = parsed.format('E.164');
-  const national = parsed.formatNational();
+  const _national = parsed.formatNational();
   const international = parsed.formatInternational();
 
   // WhatsApp requiere para números móviles argentinos: 54 + 9 + código de área + número

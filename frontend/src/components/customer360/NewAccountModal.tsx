@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { NumericFormat } from 'react-number-format';
 import { Modal } from '../common/Modal';
 import { validateCuit, formatCuit } from '../../utils/cuitValidator';
-import { User, AccountTier } from '../../types/crm';
+import { User } from '../../types/crm';
 
 const newAccountSchema = z.object({
   name: z.string().trim().min(2, 'Ingresá el nombre o razón social de la empresa (mínimo 2 caracteres).'),

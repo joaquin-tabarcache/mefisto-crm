@@ -207,10 +207,12 @@ export const PlaybookView: React.FC = () => {
           <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-6 shadow-xs flex flex-col gap-4 text-sm">
             {/* Template Selector */}
             <div>
-              <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
+              <label htmlFor="template-select" className="block text-xs font-medium text-[var(--muted)] mb-1.5">
                 Plantilla a utilizar
               </label>
               <select
+                id="template-select"
+                aria-label="Plantilla a utilizar"
                 value={selectedTemplate.id}
                 onChange={(e) => {
                   const tmpl = templates.find((t) => t.id === e.target.value);

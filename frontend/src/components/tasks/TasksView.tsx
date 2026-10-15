@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
 import { SalesTask, Interaction, Deal, Account, User } from '../../types/crm';
-import { formatDueDateRelative, formatDateDisplay } from '../../utils/dateUtils';
+import { formatDueDateRelative } from '../../utils/dateUtils';
 import { NewTaskModal, NewTaskFormData } from './NewTaskModal';
 import { NewInteractionModal, NewInteractionFormData } from './NewInteractionModal';
 import {

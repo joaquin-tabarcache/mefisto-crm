@@ -331,7 +331,7 @@ export const PipelineView: React.FC = () => {
                     : 'bg-[var(--card)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]'
                 }`}
               >
-                <UserAvatar name={u.name} avatar={u.avatar} size="sm" className="w-4 h-4 text-[8px]" />
+                <UserAvatar name={u.name} avatar={u.avatar} size="sm" className="w-5 h-5 text-[11px]" />
                 <span>{u.name.split(' ')[0]}</span>
                 <span className="opacity-70 font-semibold">({count})</span>
               </button>
@@ -342,6 +342,7 @@ export const PipelineView: React.FC = () => {
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
+            aria-label="Filtrar por prioridad"
             className="bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-xs text-[var(--ink)] focus:outline-none cursor-pointer shrink-0 ml-1"
           >
             <option value="all">Prioridad: Todas</option>

@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   TrendingUp,
   ArrowRight,
-  PlusCircle,
   MessageCircle,
   Clock,
   Sparkles,

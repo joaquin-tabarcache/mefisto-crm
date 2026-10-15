@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Modal } from '../common/Modal';
-import { Account, InteractionType } from '../../types/crm';
+import { Account } from '../../types/crm';
 
 const newInteractionSchema = z.object({
   accountId: z.string().min(1, 'Seleccioná la empresa con la que interactuaste.'),

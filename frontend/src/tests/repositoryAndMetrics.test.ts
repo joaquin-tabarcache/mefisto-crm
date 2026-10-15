@@ -6,8 +6,6 @@ import {
   ContactSchema,
   StageSchema,
   DealSchema,
-  SalesTaskSchema,
-  InteractionSchema,
   CrmDatabaseBackupSchema,
 } from '../types/schemas';
 import {
