@@ -152,7 +152,12 @@ export const StageColumn: React.FC<StageColumnProps> = ({
         {/* Quick Add Button inside Column */}
         {!isWonStage && !isLostStage && (
           <button
-            onClick={() => onQuickAdd(stage.id)}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickAdd(stage.id);
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
             className="w-full py-2.5 border border-dashed border-[var(--line)] hover:border-[var(--blue)] hover:text-[var(--blue)] text-[var(--muted)] rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition bg-transparent hover:bg-[var(--card)] cursor-pointer"
           >
             <Plus size={14} /> {ES_AR.pipeline.quickAdd}

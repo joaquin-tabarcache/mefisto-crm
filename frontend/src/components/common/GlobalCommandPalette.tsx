@@ -115,7 +115,12 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({ open
               <CommandItem
                 key={deal.id}
                 value={`negocio ${deal.title}`}
-                onSelect={() => runAction(() => navigate('/ventas'))}
+                onSelect={() =>
+                  runAction(() => {
+                    navigate(`/ventas?dealId=${deal.id}`);
+                    window.dispatchEvent(new CustomEvent('mefisto-open-deal', { detail: deal.id }));
+                  })
+                }
                 className="justify-between py-2"
               >
                 <div className="flex items-center gap-2 truncate">

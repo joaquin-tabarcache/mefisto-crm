@@ -135,10 +135,28 @@ export const PipelineView: React.FC = () => {
     };
     window.addEventListener('mefisto-bna-updated', onBnaEvent);
 
+    const onOpenDealEvent = (evt: Event) => {
+      const dealId = (evt as CustomEvent<string>).detail;
+      if (dealId) {
+        const found = crmStorage.getDeals().find((d) => d.id === dealId);
+        if (found) setSelectedDealForDetail(found);
+      }
+    };
+    window.addEventListener('mefisto-open-deal', onOpenDealEvent);
+
+    // Also check current URL query parameter ?dealId=...
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialDealId = urlParams.get('dealId');
+    if (initialDealId) {
+      const found = crmStorage.getDeals().find((d) => d.id === initialDealId);
+      if (found) setSelectedDealForDetail(found);
+    }
+
     return () => {
       mounted = false;
       unsub();
       window.removeEventListener('mefisto-bna-updated', onBnaEvent);
+      window.removeEventListener('mefisto-open-deal', onOpenDealEvent);
     };
   }, []);
 

@@ -67,7 +67,12 @@ export const TasksView: React.FC = () => {
   const handleQuickAddTask = (e: React.FormEvent) => {
     e.preventDefault();
     const raw = quickTaskInput.trim();
-    if (!raw) return;
+    if (!raw) {
+      toast.error('Escribí el título de la tarea antes de sumar', {
+        description: 'Podés usar lenguaje natural como "Llamar a Martín mañana".',
+      });
+      return;
+    }
 
     const lower = raw.toLowerCase();
     let offsetDays = 0;
