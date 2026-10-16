@@ -171,6 +171,7 @@ export type ObjectionPlaybook = z.infer<typeof ObjectionPlaybookSchema>;
 export const TemplateCategorySchema = z.enum([
   'Primer Contacto',
   'Seguimiento de Propuesta',
+  'Reactivación',
   'Reactivación de Stalled',
   'Cierre',
 ]);

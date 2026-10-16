@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Kanban, BarChart3, Users, BookOpen, CheckSquare } from 'lucide-react';
+import { ES_AR, pluralize } from '../../i18n/es-AR';
 
 export type TabId = 'pipeline' | 'capacity' | 'customer360' | 'playbook' | 'tasks';
 
@@ -33,32 +34,32 @@ export const Navigation: React.FC<NavigationProps> = ({
     {
       id: 'pipeline',
       path: '/ventas',
-      label: 'Pipeline comercial',
+      label: ES_AR.nav.sales,
       icon: <Kanban size={17} />,
       badge: stalledCount > 0 ? stalledCount : undefined,
     },
     {
       id: 'capacity',
       path: '/equipo',
-      label: 'Capacidad y metas',
+      label: ES_AR.nav.team,
       icon: <BarChart3 size={17} />,
     },
     {
       id: 'customer360',
       path: '/cuentas',
-      label: 'Cuentas y contactos',
+      label: ES_AR.nav.accounts,
       icon: <Users size={17} />,
     },
     {
       id: 'playbook',
       path: '/guias',
-      label: 'Playbooks de venta',
+      label: ES_AR.nav.guides,
       icon: <BookOpen size={17} />,
     },
     {
       id: 'tasks',
       path: '/tareas',
-      label: 'Actividades y tareas',
+      label: ES_AR.nav.tasks,
       icon: <CheckSquare size={17} />,
       badge: pendingTasksCount > 0 ? pendingTasksCount : undefined,
     },
@@ -106,7 +107,11 @@ export const Navigation: React.FC<NavigationProps> = ({
                       ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
                       : 'bg-[var(--blue)]/15 text-[var(--blue)]'
                   }`}
-                  title={tab.id === 'pipeline' ? `${tab.badge} alertas de SLA` : `${tab.badge} tareas pendientes`}
+                  title={
+                    tab.id === 'pipeline'
+                      ? `${pluralize(tab.badge, 'negocio')} frenado${tab.badge === 1 ? '' : 's'}`
+                      : `${pluralize(tab.badge, 'tarea')} pendiente${tab.badge === 1 ? '' : 's'}`
+                  }
                 >
                   {tab.badge}
                 </span>

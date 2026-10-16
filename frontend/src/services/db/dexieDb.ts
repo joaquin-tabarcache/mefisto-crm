@@ -23,6 +23,9 @@ import {
   INITIAL_PLAYBOOKS,
   INITIAL_TEMPLATES,
 } from '../mockData';
+import { formatJobTitle } from '../../i18n/es-AR';
+
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export interface DatabaseMeta {
   key: string;
@@ -65,11 +68,50 @@ export class MefistoDexieDB extends Dexie {
 export const db = new MefistoDexieDB();
 
 /**
+ * Migra datos existentes en IndexedDB al vocabulario Pyme es-AR (schema v3) sin perder negocios creados.
+ */
+async function upgradeToSchemaV3IfNeeded(): Promise<void> {
+  const versionMeta = await db.meta.get('schema_version');
+  const currentVersion = typeof versionMeta?.value === 'number' ? versionMeta.value : 1;
+  if (currentVersion >= CURRENT_SCHEMA_VERSION) {
+    return;
+  }
+
+  await db.transaction(
+    'rw',
+    [db.stages, db.users, db.playbooks, db.templates, db.deals, db.meta],
+    async () => {
+      // Actualizar nombres y criterios de etapas al vocabulario Pyme
+      await db.stages.bulkPut(INITIAL_STAGES);
+
+      // Actualizar títulos en inglés heredados ("Head of Sales", etc.) sin pisar cuotas
+      const existingUsers = await db.users.toArray();
+      const updatedUsers = existingUsers.map((u) => ({
+        ...u,
+        title: formatJobTitle(u.title),
+      }));
+      if (updatedUsers.length > 0) {
+        await db.users.bulkPut(updatedUsers);
+      }
+
+      // Actualizar guías y plantillas sin spanglish ni menciones fijas a Apex Logistics
+      await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
+      await db.templates.bulkPut(INITIAL_TEMPLATES);
+
+      await db.meta.put({ key: 'schema_version', value: CURRENT_SCHEMA_VERSION });
+      const deals = await db.deals.toArray();
+      syncLegacyLocalStorage(deals, INITIAL_STAGES);
+    }
+  );
+}
+
+/**
  * Ensures database is seeded or migrated from legacy localStorage without data loss.
  */
 export async function initializeDatabase(): Promise<void> {
   const tenantsCount = await db.tenants.count();
   if (tenantsCount > 0) {
+    await upgradeToSchemaV3IfNeeded();
     return;
   }
 
@@ -88,42 +130,46 @@ export async function initializeDatabase(): Promise<void> {
       };
 
       const tenants = getLegacy<Tenant>('mefisto_crm_tenants', INITIAL_TENANTS);
-      const users = getLegacy<User>('mefisto_crm_users', INITIAL_USERS);
+      const users = getLegacy<User>('mefisto_crm_users', INITIAL_USERS).map((u) => ({
+        ...u,
+        title: formatJobTitle(u.title),
+      }));
       const accounts = getLegacy<Account>('mefisto_crm_accounts', INITIAL_ACCOUNTS);
       const contacts = getLegacy<Contact>('mefisto_crm_contacts', INITIAL_CONTACTS);
-      const stages = getLegacy<Stage>('mefisto_crm_stages', INITIAL_STAGES);
       const deals = getLegacy<Deal>('mefisto_crm_deals', INITIAL_DEALS);
       const interactions = getLegacy<Interaction>('mefisto_crm_interactions', INITIAL_INTERACTIONS);
       const tasks = getLegacy<SalesTask>('mefisto_crm_tasks', INITIAL_TASKS);
-      const playbooks = getLegacy<ObjectionPlaybook>('mefisto_crm_playbooks', INITIAL_PLAYBOOKS);
-      const templates = getLegacy<CommunicationTemplate>('mefisto_crm_templates', INITIAL_TEMPLATES);
 
-      await db.transaction('rw', [
-        db.tenants,
-        db.users,
-        db.accounts,
-        db.contacts,
-        db.stages,
-        db.deals,
-        db.interactions,
-        db.tasks,
-        db.playbooks,
-        db.templates,
-        db.meta,
-      ], async () => {
-        await db.tenants.bulkPut(tenants);
-        await db.users.bulkPut(users);
-        await db.accounts.bulkPut(accounts);
-        await db.contacts.bulkPut(contacts);
-        await db.stages.bulkPut(stages);
-        await db.deals.bulkPut(deals);
-        await db.interactions.bulkPut(interactions);
-        await db.tasks.bulkPut(tasks);
-        await db.playbooks.bulkPut(playbooks);
-        await db.templates.bulkPut(templates);
-        await db.meta.put({ key: 'migrated_from_localstorage', value: true });
-        await db.meta.put({ key: 'schema_version', value: 2 });
-      });
+      await db.transaction(
+        'rw',
+        [
+          db.tenants,
+          db.users,
+          db.accounts,
+          db.contacts,
+          db.stages,
+          db.deals,
+          db.interactions,
+          db.tasks,
+          db.playbooks,
+          db.templates,
+          db.meta,
+        ],
+        async () => {
+          await db.tenants.bulkPut(tenants);
+          await db.users.bulkPut(users);
+          await db.accounts.bulkPut(accounts);
+          await db.contacts.bulkPut(contacts);
+          await db.stages.bulkPut(INITIAL_STAGES);
+          await db.deals.bulkPut(deals);
+          await db.interactions.bulkPut(interactions);
+          await db.tasks.bulkPut(tasks);
+          await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
+          await db.templates.bulkPut(INITIAL_TEMPLATES);
+          await db.meta.put({ key: 'migrated_from_localstorage', value: true });
+          await db.meta.put({ key: 'schema_version', value: CURRENT_SCHEMA_VERSION });
+        }
+      );
       return;
     } catch (e) {
       console.warn('Falló la migración automática de localStorage a IndexedDB, sembrando iniciales:', e);
@@ -135,46 +181,50 @@ export async function initializeDatabase(): Promise<void> {
 }
 
 export async function seedDefaults(): Promise<void> {
-  await db.transaction('rw', [
-    db.tenants,
-    db.users,
-    db.accounts,
-    db.contacts,
-    db.stages,
-    db.deals,
-    db.interactions,
-    db.tasks,
-    db.playbooks,
-    db.templates,
-    db.meta,
-  ], async () => {
-    await db.tenants.clear();
-    await db.users.clear();
-    await db.accounts.clear();
-    await db.contacts.clear();
-    await db.stages.clear();
-    await db.deals.clear();
-    await db.interactions.clear();
-    await db.tasks.clear();
-    await db.playbooks.clear();
-    await db.templates.clear();
+  await db.transaction(
+    'rw',
+    [
+      db.tenants,
+      db.users,
+      db.accounts,
+      db.contacts,
+      db.stages,
+      db.deals,
+      db.interactions,
+      db.tasks,
+      db.playbooks,
+      db.templates,
+      db.meta,
+    ],
+    async () => {
+      await db.tenants.clear();
+      await db.users.clear();
+      await db.accounts.clear();
+      await db.contacts.clear();
+      await db.stages.clear();
+      await db.deals.clear();
+      await db.interactions.clear();
+      await db.tasks.clear();
+      await db.playbooks.clear();
+      await db.templates.clear();
 
-    await db.tenants.bulkPut(INITIAL_TENANTS);
-    await db.users.bulkPut(INITIAL_USERS);
-    await db.accounts.bulkPut(INITIAL_ACCOUNTS);
-    await db.contacts.bulkPut(INITIAL_CONTACTS);
-    await db.stages.bulkPut(INITIAL_STAGES);
-    await db.deals.bulkPut(INITIAL_DEALS);
-    await db.interactions.bulkPut(INITIAL_INTERACTIONS);
-    await db.tasks.bulkPut(INITIAL_TASKS);
-    await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
-    await db.templates.bulkPut(INITIAL_TEMPLATES);
+      await db.tenants.bulkPut(INITIAL_TENANTS);
+      await db.users.bulkPut(INITIAL_USERS);
+      await db.accounts.bulkPut(INITIAL_ACCOUNTS);
+      await db.contacts.bulkPut(INITIAL_CONTACTS);
+      await db.stages.bulkPut(INITIAL_STAGES);
+      await db.deals.bulkPut(INITIAL_DEALS);
+      await db.interactions.bulkPut(INITIAL_INTERACTIONS);
+      await db.tasks.bulkPut(INITIAL_TASKS);
+      await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
+      await db.templates.bulkPut(INITIAL_TEMPLATES);
 
-    await db.meta.put({ key: 'schema_version', value: 2 });
-    await db.meta.put({ key: 'seeded_at', value: new Date().toISOString() });
+      await db.meta.put({ key: 'schema_version', value: CURRENT_SCHEMA_VERSION });
+      await db.meta.put({ key: 'seeded_at', value: new Date().toISOString() });
 
-    syncLegacyLocalStorage(INITIAL_DEALS, INITIAL_STAGES);
-  });
+      syncLegacyLocalStorage(INITIAL_DEALS, INITIAL_STAGES);
+    }
+  );
 }
 
 export function syncLegacyLocalStorage(deals: Deal[], stages: Stage[]): void {

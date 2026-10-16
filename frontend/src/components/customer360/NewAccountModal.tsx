@@ -196,15 +196,15 @@ export const NewAccountModal: React.FC<NewAccountModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">
-              Segmento
+              Tamaño de empresa
             </label>
             <select
               {...register('tier')}
               className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
             >
-              <option value="Enterprise">Enterprise (Gran cuenta)</option>
-              <option value="Mid-Market">Mid-Market (Mediana)</option>
-              <option value="Growth">Growth (Pyme)</option>
+              <option value="Growth">Pyme</option>
+              <option value="Mid-Market">Mediana</option>
+              <option value="Enterprise">Grande</option>
             </select>
           </div>
         </div>

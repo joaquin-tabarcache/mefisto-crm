@@ -309,23 +309,25 @@ async function run() {
     !(await evaluate(`/Nueva oportunidad comercial/i.test(document.body.textContent)`))
   );
 
-  // ---------------------------------- 6. drop en Cierre Perdido pide motivo
+  // ---------------------------------- 6. drop en Perdido / Cierre Perdido pide motivo
   const loss = await evaluate(`
     (async () => {
+      const lostCol = window.__cols().find(c => /Perdido/i.test(window.__nameOf(c)));
+      const lostStageName = lostCol ? window.__nameOf(lostCol) : 'Perdido';
       for (const c of window.__cols()) {
         const n = window.__nameOf(c);
-        if (n === 'Cierre Perdido' || n === 'Cierre Ganado') continue;
+        if (/Perdido|Ganado/i.test(n)) continue;
         const card = c.querySelector('[draggable="true"]');
         if (!card) continue;
         const title = card.querySelector('h3')?.textContent?.trim();
-        await window.__dragFull(title, 'Cierre Perdido');
-        return { title, from: n, etapaAhora: window.__stageOf(title) };
+        await window.__dragFull(title, lostStageName);
+        return { title, from: n, etapaAhora: window.__stageOf(title), lostStageName };
       }
       return { error: 'sin cards' };
     })()
   `);
   const modalShown = await evaluate(`/motivo de pérdida/i.test(document.body.textContent)`);
-  record('Drop en "Cierre Perdido" pide motivo de pérdida', modalShown, JSON.stringify(loss));
+  record('Drop en "Perdido" pide motivo de pérdida', modalShown, JSON.stringify(loss));
 
   if (modalShown) {
     const confirm = await evaluate(`
@@ -343,18 +345,19 @@ async function run() {
     await sleep(800);
     const lossAfter = await evaluate(`window.__stageOf(${JSON.stringify(loss.title)})`);
     record(
-      'Confirmar pérdida mueve el deal a "Cierre Perdido"',
-      lossAfter === 'Cierre Perdido',
+      'Confirmar pérdida mueve el negocio a "Perdido"',
+      /Perdido/i.test(lossAfter || ''),
       `${loss.etapaAhora} -> ${lossAfter}`
     );
   }
 
   // ------------------------------ 7. creation form: default stage is valid
-  await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>/Nueva oportunidad/i.test(b.textContent))?.click(); true;`);
+  await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>/Nueva oportunidad|Nuevo negocio/i.test(b.textContent))?.click(); true;`);
   await sleep(600);
   const formState = await evaluate(`
     (() => {
-      const modal = Array.from(document.querySelectorAll('div.fixed')).pop();
+      const modal = document.querySelector('[role="dialog"]') || Array.from(document.querySelectorAll('div.fixed')).pop();
+      if (!modal) return { error: 'sin modal' };
       const lbl = Array.from(modal.querySelectorAll('label')).find(l => /Etapa inicial/i.test(l.textContent));
       const sel = lbl?.parentElement?.querySelector('select');
       if (!sel) return { error: 'sin select' };
@@ -362,7 +365,7 @@ async function run() {
     })()
   `);
   record('Select "Etapa inicial" tiene un valor inicial válido', formState.valido === true, JSON.stringify(formState));
-  await evaluate(`Array.from(document.querySelectorAll('div.fixed')).pop().querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='Cancelar')b.click()}); true;`);
+  await evaluate(`(document.querySelector('[role="dialog"]') || document).querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='Cancelar')b.click()}); true;`);
 
   // --------------------------------------- 8. forecast metrics in Capacidad
   await evaluate(`Array.from(document.querySelectorAll('nav button')).find(x=>/Capacidad/i.test(x.textContent))?.click(); true;`);
@@ -384,8 +387,6 @@ async function run() {
   `);
   const rendered = await evaluate(`
     (() => {
-      // Localiza la tarjeta por su etiqueta y toma el importe que la acompaña,
-      // en vez de buscar "US$ ..." en el texto plano (el orden no es fiable).
       const cardValue = (labelRe) => {
         const span = Array.from(document.querySelectorAll('span.font-medium'))
           .find(s => labelRe.test(s.textContent || ''));
@@ -395,8 +396,8 @@ async function run() {
         return m ? Number(m[1].replace(/\\./g, '')) : null;
       };
       return {
-        commit: cardValue(/^Comprometido$/),
-        best: cardValue(/Mejor caso/i),
+        commit: cardValue(/^Comprometido$|^Casi cerrado$/i),
+        best: cardValue(/Mejor caso|Si sale todo bien/i),
       };
     })()
   `);

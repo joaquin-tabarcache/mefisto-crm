@@ -99,7 +99,7 @@ export const INITIAL_USERS: User[] = [
     email: 'sofia@apexlogistics.com',
     avatar: 'SA',
     role: 'rep',
-    title: 'Senior Account Executive',
+    title: 'Ejecutiva comercial senior',
     quotaMonthly: 85000,
     maxActiveDeals: 15,
     availableHoursPerWeek: 40,
@@ -111,7 +111,7 @@ export const INITIAL_USERS: User[] = [
     email: 'lucas@apexlogistics.com',
     avatar: 'LR',
     role: 'rep',
-    title: 'Account Executive',
+    title: 'Ejecutivo comercial',
     quotaMonthly: 50000,
     maxActiveDeals: 12,
     availableHoursPerWeek: 36,
@@ -125,7 +125,7 @@ export const INITIAL_USERS: User[] = [
     email: 'micaela@valofintech.com',
     avatar: 'MO',
     role: 'manager',
-    title: 'Head of Sales',
+    title: 'Jefe de ventas',
     quotaMonthly: 95000,
     maxActiveDeals: 14,
     availableHoursPerWeek: 40,
@@ -137,7 +137,7 @@ export const INITIAL_USERS: User[] = [
     email: 'gonzalo@cortexcloud.io',
     avatar: 'GP',
     role: 'manager',
-    title: 'Head of Sales',
+    title: 'Jefe de ventas',
     quotaMonthly: 70000,
     maxActiveDeals: 10,
     availableHoursPerWeek: 40,
@@ -145,79 +145,79 @@ export const INITIAL_USERS: User[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Pipeline                                                                    */
+/* Embudo de ventas (Etapas por defecto)                                      */
 /* -------------------------------------------------------------------------- */
 
 export const INITIAL_STAGES: Stage[] = [
   {
     id: 'stg_prospeccion_calificada',
-    name: 'Prospección Calificada',
+    name: 'Primer contacto',
     order: 1,
     winProbability: 0.15,
     slaDays: 7,
     exitCriteria: [
-      'Cuenta con fit confirmado (industria, tamaño, geografía)',
-      'Contacto con rol decisor identificado',
-      'Primer touch documentado',
+      'Empresa con perfil confirmado (rubro, tamaño y zona)',
+      'Contacto con poder de decisión identificado',
+      'Primer contacto anotado en el historial',
     ],
   },
   {
     id: 'stg_descubrimiento_bant',
-    name: 'Descubrimiento & BANT',
+    name: 'Entender qué necesita',
     order: 2,
     winProbability: 0.3,
     slaDays: 10,
     exitCriteria: [
-      'BANT completo (necesidad, autoridad, presupuesto, timeline)',
-      'Problema cuantificado en horas o dinero',
-      'Sponsor mapeado',
+      'Necesidad real, presupuesto, quién decide y plazo relevados',
+      'Problema medido en horas de trabajo o plata',
+      'Impulsor interno identificado',
     ],
   },
   {
     id: 'stg_propuesta_roi',
-    name: 'Propuesta Técnica & ROI',
+    name: 'Propuesta',
     order: 3,
     winProbability: 0.55,
     slaDays: 14,
     exitCriteria: [
-      'Propuesta enviada con ROI firmado por el cliente',
-      'Validación técnica con IT',
-      'Sesión de presentación al comité',
+      'Propuesta económica enviada con retorno estimado claro',
+      'Revisión técnica con el área de sistemas',
+      'Reunión de presentación agendada con quien decide',
     ],
   },
   {
     id: 'stg_negociacion_legales',
-    name: 'Negociación & Legales',
+    name: 'Negociación',
     order: 4,
     winProbability: 0.8,
     slaDays: 10,
     exitCriteria: [
-      'Contrato en revisión legal por ambas partes',
-      'Alcance y SLA acordados',
-      'Decisión verbal de firma registrada',
+      'Acuerdo comercial en revisión final por ambas partes',
+      'Alcance y tiempos de respuesta acordados',
+      'Confirmación verbal de cierre registrada',
     ],
   },
   {
     id: 'stg_cierre_ganado',
-    name: 'Cierre Ganado',
+    name: 'Ganado',
     order: 5,
     winProbability: 1,
     slaDays: 0,
     exitCriteria: [
-      'Contrato firmado',
-      'Valor y moneda confirmados',
-      'Onboarding agendado',
+      'Acuerdo firmado o aprobado',
+      'Monto y moneda confirmados',
+      'Puesta en marcha agendada',
     ],
   },
   {
     id: 'stg_cierre_perdido',
-    name: 'Cierre Perdido',
+    name: 'Perdido',
     order: 6,
     winProbability: 0,
     slaDays: 0,
     exitCriteria: [
-      'Motivo de pérdida registrado y estructurado',
-      'Oportunidad de reingreso fechada (si aplica)',
+      'Motivo de pérdida anotado',
+      'Fecha tentativa para volver a hablar agendada (si corresponde)',
     ],
   },
 ];
@@ -998,154 +998,152 @@ export const INITIAL_TASKS: SalesTask[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Playbooks de objeciones                                                     */
+/* Guías de objeciones (Qué responder cuando dicen que no)                    */
 /* -------------------------------------------------------------------------- */
 
 export const INITIAL_PLAYBOOKS: ObjectionPlaybook[] = [
   {
     id: 'pb_presupuesto_congelado',
-    title: 'Presupuesto congelado: "no hay partida este año"',
+    title: 'Presupuesto frenado: "no hay partida este año"',
     category: 'Presupuesto',
     customerObjection:
-      'Nos gustaría avanzar, pero el presupuesto de este año ya está cerrado y cerrado. Volvemos a hablar en enero.',
+      'Nos gustaría avanzar, pero el presupuesto de este año ya está cerrado. Volvemos a hablar en enero.',
     rootCause:
-      'No es un no de valor, es un no de fondos o de momento de aprobación. La compra necesita una partida que el interlocutor no puede mover solo. Si el vendedor contesta con descuento, regala margen y además deja intacto el bloqueo real: el dinero existe pero está en otro período o en otra persona.',
+      'No es un rechazo al servicio, es un freno de fondos o de momento de aprobación. La compra necesita una partida que esa persona no puede mover sola. Si bajás el precio de entrada sin preguntar, regalás margen y dejás intacto el bloqueo real: la plata existe pero está en otro período o la libera otra área.',
     counterStrategy:
-      'Separar el no del momento: (1) reducir el monto de entrada con un piloto o una fase 1 acotada que quepa en el presupuesto ya aprobado; (2) poner sobre la mesa el costo de no hacer nada con un número que el cliente ya tiene; (3) mapear quién libera presupuesto y construir la ruta de aprobación antes de la próxima reunión. Regla dura: no ofrecer descuento hasta saber si el bloqueo es de monto o de proceso.',
-    battleTestedScript: `1. Aceptar y quitar la presión: "Perfecto, gracias por decirlo claro. Ningún problema es que el presupuesto esté cerrado."
-2. Calificar el motivo antes de proponer nada: "¿Es que no hay partida este año, o es que la partida que hay es más chica de lo que necesita este proyecto? Son dos salidas distintas."
-3. Si es monto: Offering anclar el piloto. "Si arrancamos con un piloto de 6 semanas en una planta, el número entra en el presupuesto operativo que ya aprobaron, sin pasar por el committee de capital."
-4. Si es proceso: mapeo de la ruta. "¿Quién más tiene que firmar para que esa partida se mueva? Los tres de siempre, y el que suele frenarla no es el área de TI."
-5. Cerrar con fecha, no con urgencia: "Dejemos calendarizado el 12 para revisar el piloto con tu controller. Si en esa reunión no hay fecha, al menos lo decidimos con el número a la vista."`,
+      'Separar el no del momento: (1) achicar el monto inicial con una prueba piloto o una primera etapa acotada que entre en los gastos operativos ya aprobados; (2) calcular juntos cuánto les cuesta seguir como están hoy; (3) preguntar quién más firma para destrabar el gasto antes de la próxima reunión. Regla clave: no ofrecer descuento hasta saber si el freno es por monto o por trámite interno.',
+    battleTestedScript: `1. Aceptar y sacar presión: "Perfecto, gracias por decirlo directo. Es súper entendible que el presupuesto anual ya esté cerrado."
+2. Entender el freno antes de proponer: "¿Es que no queda partida para este año, o que el monto de la propuesta supera lo que pueden aprobar directo desde tu área? Porque se resuelven distinto."
+3. Si es por monto: Proponé empezar con una prueba piloto. "Si arrancamos con una prueba piloto de 6 semanas en una sola sucursal, el monto entra como gasto operativo del mes sin pasar por directorio."
+4. Si es por trámite interno: identificar quién decide. "¿Quién más tiene que dar el visto bueno para mover esa partida? Armemos un resumen de una carilla con el ahorro para que lo vea administración."
+5. Cerrar con fecha concreta: "Dejemos agendado el martes 12 para revisar los números de la prueba piloto con administración. Si ahí vemos que no cierra, lo pasamos a enero con todo listo."`,
     proofPoints: [
-      'El 62% de los deals B2B medianos perdidos por presupuesto se pierden por no tener la ruta de aprobación mapeada.',
-      'Los pilotos pagados de 6 semanas se aprueban 3.1 veces más rápido que las propuestas anuales.',
-      'El descuento promedio del 18% no movió la fecha de cierre en ningún caso; el piloto recortado sí.',
+      'El 62% de los negocios pymes frenados por presupuesto se caen por no preguntar cómo se aprueba el gasto internamente.',
+      'Las pruebas piloto de 6 semanas se aprueban 3 veces más rápido que un contrato anual completo.',
+      'Bajar el precio un 18% de entrada rara vez acelera la firma; achicar el alcance inicial sí.',
     ],
   },
   {
     id: 'pb_competencia_mas_barata',
-    title: 'La competencia más barata (o el "ya lo tenemos instalado")',
+    title: 'La competencia cobra más barato (o "ya tenemos otro sistema")',
     category: 'Competencia',
     customerObjection:
-      'El otro proveedor nos cobra la mitad y además ya está instalado. Si sale bien, ¿por qué cambiar?',
+      'El otro proveedor nos cobra la mitad y además ya lo tenemos andando. ¿Para qué vamos a cambiar?',
     rootCause:
-      'El cliente está comparando precio contra precio contra un alcance mal definido. La mayor parte del descuento de la competencia vive en cosas que todavía no se midieron: integraciones, cumplimiento normativo, soporte con SLA, costos de migración. El cliente compara la lista, no el costo total.',
+      'El cliente compara el abono mensual contra un alcance distinto. La diferencia de precio casi siempre esconde cosas que el otro presupuesto no incluye: puesta en marcha, soporte rápido por WhatsApp, integraciones o recargos por usuario. El cliente mira el abono básico, no lo que termina pagando en el año.',
     counterStrategy:
-      'No competir por precio: reabrir el alcance. Pedir el contrato o el pliego del competidor y hacer una comparación de costo total a 3 años, línea por línea. Anclar el costo del cambio (migración, downtime, riesgo de proveedor) y el riesgo de un proveedor que puede desaparecer. Ofrecer piloto pagado y luego escalar por volumen en vez de descontar.',
-    battleTestedScript: `1. No discutir precio todavía: "Con gusto lo comparamos, pero para que la comparación sea útil necesito el pliego o el contrato de ellos, así miramos las mismas líneas."
-2. Ampliar la mesa: "¿Qué tiene que incluir el precio de ellos para que ustedes lo aprueben internamente?" — la respuesta revela líneas que nunca se cotizaron.
-3. Poner el costo del cambio sobre la mesa: "El reemplazo no es solo la licencia. Es la migración, los dos meses de operación en paralelo y el riesgo de que ellos dejen de existir. Pongamos ambos números en la misma hoja."
-4. Ofrecer el piloto pagado como puente: "Le proponemos 6 semanas pagadas sobre un alcance medido. Al final comparan con datos reales, no con propuestas."
-5. Cierra con evidencia, no con confianza: "Este cliente tenía el mismo perfil y pasó de tres proveedores a uno. Le comparto el número, no la historia."`,
+      'No pelear por precio en el aire: abrir el detalle. Pedir el presupuesto de la competencia para comparar renglón por renglón qué incluye cada uno en 12 meses. Mostrar cuánto cuesta quedarse con algo a mitad de camino y ofrecer una prueba medida de 6 semanas antes de que tomen una decisión larga.',
+    battleTestedScript: `1. No discutir el número en el aire: "Mirémoslo juntos con total confianza. Para que la comparación te sirva, revisemos qué incluye ese presupuesto renglón por renglón."
+2. Destapar costos ocultos: "¿Ese valor ya les incluye la puesta en marcha, la carga de datos iniciales y el soporte directo cuando algo se traba?" — ahí suelen aparecer los adicionales.
+3. Poner en valor el tiempo del equipo: "Más allá de la cuota mensual, fijémonos cuántas horas por semana les ahorra a tu gente tener todo integrado sin cargar planillas dos veces."
+4. Proponer una prueba real: "Hagamos 6 semanas sobre un sector concreto. Al terminar, comparan con resultados reales de su propia operación y no solo con promesas."
+5. Cerrar con un caso parecido: "Una distribuidora del mismo rubro estaba igual y en dos meses recuperó la diferencia solo en horas de carga administrativa. Te paso el contacto para que les preguntes directo."`,
     proofPoints: [
-      'El 71% del descuento de la competencia queda en integraciones y cumplimiento, no en la funcionalidad visible.',
-      'El costo de migración representa entre 3 y 5 meses de fee del incumbent: suele ser mayor que el ahorro anual del descuento.',
-      'Clientes que corrieron piloto pagado antes de decidir cerraron 2.4 veces más que los que esperaron por precio.',
+      'En 7 de cada 10 presupuestos bajos, la diferencia real está en soporte, capacitación e integraciones cobradas aparte.',
+      'Las horas de retrabajo manual del equipo suelen costar más por mes que toda la diferencia de abono.',
+      'Los clientes que prueban 6 semanas con datos reales eligen quedarse en más del 80% de los casos.',
     ],
   },
   {
     id: 'pb_no_es_prioridad',
-    title: 'No es prioridad este trimestre',
+    title: 'No es prioridad ahora ("estamos tapados de trabajo")',
     category: 'Timing / Prioridad',
     customerObjection:
-      'Nos gustaría, pero no es prioridad para este trimestre. Hay otras cosas en el roadmap que pesan más.',
+      'Nos interesa, pero este mes estamos tapados con mil temas urgentes. Hablemos más adelante.',
     rootCause:
-      'Es una falta de prioridad de inventario mental, no un rechazo: el cliente no ve urgencia porque el problema todavía no duele lo suficiente, o hay otra iniciativa consumiendo el foco y el presupuesto. Sin fecha, el deal se enfría y vuelve en 9 meses cuando ya no queda contexto.',
+      'El cliente siente que implementar algo nuevo le va a dar más trabajo del que le saca hoy. Si el negocio queda sin fecha clara, se enfría y a los seis meses hay que empezar de cero.',
     counterStrategy:
-      'Convertir "no es prioridad" en fecha: (1) acordar una revisión calendarizada con criterio de entrada claro; (2) atar la iniciativa a un evento que el cliente ya tiene, como cierre fiscal, auditoría, renovación de contrato o onboarding; (3) bajar el costo de entrada con un diagnóstico corto y pagado en vez de un proyecto completo; (4) identificar a qué métrica del sponsor sirve esto.',
-    battleTestedScript: `1. Validar sin ironía: "Tiene todo el sentido, si el roadmap está lleno. ¿Qué es lo que tiene prioridad hoy?"
-2. Preguntar por el evento, no por el interés: "¿Hay algo en el calendario que los obligue a resolver esto: cierre, auditoría, renovación de contrato? Si hay fecha, arrancamos para llegar."
-3. Reducir la entrada: "En lugar del proyecto completo, les propongo un diagnóstico de 2 semanas que les da el número. Si el número no convence, no pasa nada."
-4. Atar a la métrica del sponsor: "¿Cuál es la métrica que hace que su año sea bueno? Lo armamos para que impacte eso y no para el backlog de sistemas."
-5. Cerrar con fecha y con salida: "Lo dejamos para el 20. Si en esa reunión vemos que no era el momento, lo paramos sin compromiso y lo retomamos con el próximo ciclo."`,
+      'Sacar la carga de implementación de los hombros del cliente: (1) ofrecer encargarnos nosotros de la carga inicial para que su equipo no pierda tiempo; (2) atar el arranque a una fecha real del negocio (temporada alta, balance, apertura de sucursal); (3) dejar una fecha fija en el calendario para volver a hablar.',
+    battleTestedScript: `1. Empatizar de verdad: "Te entiendo perfecto, cuando la operación quema nadie quiere sumarse un dolor de cabeza más."
+2. Quitarles el peso operativo: "Justamente por eso la carga inicial de datos la hacemos nosotros con lo que ya tengan en Excel, sin sacarle tiempo a tu equipo."
+3. Conectar con su calendario: "¿Cuándo tienen el próximo pico fuerte de ventas o cierre importante? Si arrancamos liviano dos semanas antes, llegan a esa fecha con todo ordenado."
+4. Achicar el primer paso: "En vez de mover toda la empresa ahora, dediquémosle 30 minutos a dejar listo un solo sector."
+5. Agendar fecha concreta: "Dejemos agendado el jueves 20 a las 10 hs para revisarlo 15 minutos. Si ese día siguen hasta las manos, lo corremos sin compromiso."`,
     proofPoints: [
-      'Los deals sin fecha de revisión explícita tienen 2.1 veces más probabilidad de caer en el trimestre siguiente.',
-      'El diagnóstico corto y pagado convierte 4 de cada 10 deals "no prioritarios" en proyecto en 60 días.',
-      'Las iniciativas atadas a un evento del calendario del cliente cierran 1.8 veces más rápido que las que no.',
+      'Los negocios sin una próxima fecha agendada tienen el doble de chance de enfriarse definitivamente.',
+      'Cuando el proveedor absorbe la carga inicial de planillas, 4 de cada 10 clientes "sin tiempo" arrancan en el mismo mes.',
+      'Atar la puesta en marcha a una fecha clave del cliente acelera la decisión casi al doble.',
     ],
   },
   {
     id: 'pb_riesgo_implementacion',
-    title: 'Riesgo de implementación: "no podemos parar la operación"',
+    title: 'Miedo al cambio: "no podemos frenar la operación"',
     category: 'Riesgo / Seguridad',
     customerObjection:
-      'Nos gusta, pero migrar el sistema es arriesgado. No podemos parar la operación ni quedarnos con el primer incidente encima.',
+      'Me gusta, pero cambiar el sistema en medio del trabajo diario es peligroso. No podemos frenar la calle ni la facturación.',
     rootCause:
-      'El miedo real no es al software: es a ser el responsable del primer incidente en producción. El equipo del cliente suele tener un proyecto de alto riesgo en curso y no quiere sumar exposición. La objeción es de riesgo percibido, no de capacidad técnica.',
+      'El miedo real no es a la herramienta: es a que algo falle el lunes a la mañana y la culpa recaiga sobre quien decidió el cambio. La objeción es de tranquilidad operativa.',
     counterStrategy:
-      'Pilotar en paralelo, no reemplazar. Plan de 6 semanas con rollback probado, migración en dos pasadas (histórico primero, altas después), ventana acordada fuera de los picos de operación, y SLA con penalidad por downtime. Poner al equipo del cliente como dueño de la cutover checklist, no al nuestro. Ofrecer un no-go explícito: si el piloto no llega a los KPIs, se corta sin penalidad.',
-    battleTestedScript: `1. Nombrar el miedo: "Lo que está detrás de esto es no querer quedar como responsable del primer incidente. Vamos a resolver eso específicamente."
-2. Cambiar el marco: "La primera fase no reemplaza nada: corre en paralelo con el sistema actual durante 6 semanas. El riesgo real es cero porque la operación no depende todavía de nosotros."
-3. Ofrecer la salida: "Si en la semana 6 no llegamos a los KPIs que escribimos juntos, cortamos y quedan con su sistema como estaban. Sin penalidad y sin compromiso de continuidad."
-4. Poner la checklist en manos del cliente: "La cutover checklist la firma el equipo de ustedes, no el nuestro. Si algo no cierra, no avanzamos."
-5. Cerrar con SLA y ventana: "Dejamos por escrito el SLA con penalidad y la ventana de migración fuera de su pico de operación. ¿Les sirve así?"`,
+      'Arrancar en paralelo sin apagar lo anterior. Plan de 6 semanas donde lo nuevo convive con lo actual hasta que todo el equipo esté seguro, migración fuera del horario pico y cláusula de salida sin multa si no se cumplen los objetivos acordados.',
+    battleTestedScript: `1. Dar tranquilidad de entrada: "Coincido cien por ciento: bajo ningún punto de vista se puede frenar la venta ni la operación diaria."
+2. Explicar el arranque en paralelo: "La primera etapa no apaga nada de lo que usan hoy: corre en paralelo durante 6 semanas. Tu operación nunca queda atada a algo sin probar."
+3. Garantía de salida limpia: "Si a la sexta semana no cumplimos los tiempos que firmamos juntos, damos marcha atrás sin multa ni ataduras."
+4. Darles el control del pase a producción: "El visto bueno para pasar todo al sistema nuevo lo firma el responsable de tu equipo recién cuando esté cómodo."
+5. Acordar horarios tranquilos: "Toda la carga fuerte la hacemos fuera de su horario pico y con soporte nuestro conectado en vivo. ¿Así se quedan tranquilos?"`,
     proofPoints: [
-      'El rollout en paralelo con no-go sin penalidad eliminó la objeción en 7 de 8 oportunidades de la cartera.',
-      'El SLA con penalidad por downtime pasó a ser argumento de venta, no concesión: 3 clientes lo pidieron ellos.',
-      'Cero incidentes de producción en operaciones de 6 semanas o más sobre los procesos críticos del cliente.',
+      'El arranque en paralelo con salida sin multa destrabó 7 de cada 8 negocios donde había miedo a frenar la operación.',
+      'El compromiso de respuesta rápida por escrito pasa de ser una duda a ser el motivo por el que nos eligen.',
+      'Cero frenos operativos en puestas en marcha escalonadas por sucursal o sector.',
     ],
   },
   {
     id: 'pb_dependencia_tecnica',
-    title: 'Dependencia técnica: el sistema actual manda',
+    title: 'Traba de sistemas: "dependemos del programador actual"',
     category: 'Riesgo / Seguridad',
     customerObjection:
-      'Nuestro ERP heredado manda, y el integrator que ya tenemos es el único que puede tocar ese sistema. Si ellos no lo hacen, nosotros no podemos.',
+      'Todo pasa por nuestro sistema viejo y el proveedor que lo maneja es el único que puede tocarlo. Si ellos no quieren, no podemos.',
     rootCause:
-      'El cliente no tiene control sobre su propia capa de integración: el incumbent es dueño del acceso, del roadmap y del knowledge. El vendedor nuevo queda atascado en un callejón técnico sin salida, y el cliente está pagando esa dependencia sin verla como riesgo.',
+      'El cliente siente que está atado de manos a su proveedor técnico actual y teme que un cruce entre proveedores le genere un problema.',
     counterStrategy:
-      'Convertir la dependencia en un contrato de API, no en una persona: (1) mapear el contrato de integración en una sesión de medio día con el incumbent sentado en la mesa; (2) escribir contra una capa de adaptadores propia, nunca contra el ERP; (3) certificado de salida firmado que deje claro quién mantiene qué al final; (4) poner el costo de no tener una segunda vía sobre la mesa. Nunca competir contra el integrator: darle el trabajo pesado y medible.',
-    battleTestedScript: `1. Validar el límite sin pelear: "Perfecto, lo vamos a resolver así: no les vamos a pedir que su integrator cambie nada."
-2. Reducir la dependencia: "Vamos a hablar con su ERP a través de un contrato de API documentado, con una capa de adaptadores nuestra. Si mañana cambian de integrator, el contrato sigue igual."
-3. Incluir al incumbent: "Le proponemos una sesión de medio día con su integrator y el nuestro. Salimos con el contrato de integración por escrito, o con los huecos que hay que cerrar."
-4. Poner la segunda vía sobre la mesa: "Hoy todo su reporting depende de una sola integración. Si esa se cae, ¿qué pasa? Eso vale, aunque no nos contraten."
-5. Cerrar con el certificado de salida: "Ponemos por escrito qué mantenemos nosotros y qué queda a su cargo al final. Así nadie queda atrapado, incluido su integrator."`,
+      'No chocar con el proveedor actual: facilitarle todo. Trabajar con importación/exportación simple o conectores propios que no toquen el corazón de su sistema, y ofrecer una reunión corta de 30 minutos entre técnicos para dejar claro que no les vamos a dar trabajo extra.',
+    battleTestedScript: `1. Sacar el conflicto de la mesa: "Quedate tranquilo, no les vamos a pedir que cambien su sistema central ni vamos a chocar con su gente de sistemas."
+2. Mostrar independencia técnica: "Nos conectamos por afuera usando archivos estándar o nuestra propia pasarela. Si mañana cambian de sistema, todo sigue andando igual."
+3. Sumar al técnico actual como aliado: "Armemos una llamada de 20 minutos con su técnico para mostrarle que no tiene que programar nada nuevo de su lado."
+4. Mostrar el valor de tener respaldo: "Además, hoy toda su información comercial depende de una sola llave. Tener esto ordenado les da respaldo propio ante cualquier imprevisto."
+5. Dejar responsabilidades por escrito: "Dejamos firmado qué mantenemos nosotros y qué queda igual que hoy, para que nadie tenga sorpresas."`,
     proofPoints: [
-      'El contrato de integración documentado en sesión de medio día reemplaza entre 3 y 6 semanas de idas y vueltas de información.',
-      'La capa de adaptadores evitó en 5 de 5 casos el bloqueo por cambios del incumbent durante la implementación.',
-      'El certificado de salida firmado eliminó el miedo del área de TI en las reuniones de aprobación.',
+      'Una charla técnica de 20 minutos ahorra semanas de teléfonos descompuestos entre áreas.',
+      'Conectar sin tocar el sistema base evitó bloqueos técnicos en el 100% de las implementaciones del último año.',
+      'Dejar por escrito que el proveedor actual no suma carga operativa destraba la resistencia del área técnica.',
     ],
   },
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Plantillas de comunicación                                                 */
+/* Mensajes listos para enviar (Plantillas de comunicación)                   */
 /* -------------------------------------------------------------------------- */
 
 export const INITIAL_TEMPLATES: CommunicationTemplate[] = [
   {
     id: 'tpl_wa_primer_contacto',
-    title: 'Primer contacto por WhatsApp (breve, con salida fácil)',
+    title: 'Primer contacto por WhatsApp (corto y al hueso)',
     channel: 'whatsapp',
     category: 'Primer Contacto',
-    body: `Hola {{contacto_nombre}}, soy {{remitente}} de Apex Logistics. Estuve viendo el proceso de {{proceso_actual}} y tengo una idea concreta que normalmente ahorra unas horas por semana. ¿Te sirve una llamada de 10 minutos esta semana? Si no es el mejor momento, decime y lo dejamos para otro lado.`,
-    variables: ['{{contacto_nombre}}', '{{remitente}}', '{{proceso_actual}}'],
+    body: `Hola {{contacto_nombre}}, ¿cómo estás? Soy {{remitente}} de {{remitente_empresa}}. Estuve viendo cómo manejan hoy {{proceso_actual}} en {{empresa}} y tenemos una forma muy simple de ahorrarles varias horas por semana. ¿Te sirve que hablemos 10 minutos esta semana? Si estás a mil, decime y te escribo más adelante.`,
+    variables: ['{{contacto_nombre}}', '{{remitente}}', '{{remitente_empresa}}', '{{proceso_actual}}', '{{empresa}}'],
   },
   {
     id: 'tpl_mail_primer_contacto',
-    title: 'Primer contacto por email (diagnóstico corto como gancho)',
+    title: 'Primer contacto por correo (propuesta de relevamiento corto)',
     channel: 'email',
     category: 'Primer Contacto',
-    subject: '{{empresa}}: 20 minutos para cuantificar {{problema_concreto}}',
+    subject: '{{empresa}}: idea concreta para agilizar {{proceso_actual}}',
     body: `Hola {{contacto_nombre}}:
 
-Vi que en {{empresa}} el seguimiento de {{proceso_actual}} sigue siendo manual. En empresas con un perfil parecido ese proceso consumía unas {{horas_mensuales}} horas al mes.
+Vi que en {{empresa}} están creciendo fuerte y muchas veces el seguimiento de {{proceso_actual}} se vuelve pesado de llevar a mano. En empresas parecidas del rubro, ordenar eso les liberó unas {{horas_mensuales}} horas al mes.
 
-Te propongo una llamada de 20 minutos: te muestro el caso, y si tiene sentido armamos un diagnóstico corto de 2 semanas que da el número exacto. Sin compromiso y sin reemplazar nada.
+Te propongo una llamada corta de 15 minutos esta semana: te muestro cómo lo resolvimos en otros clientes y vemos si aplica a la realidad de ustedes, sin compromiso.
 
-Agenda: {{agenda_link}}
+¿Te queda bien el jueves a la mañana?
 
-Saludos,
+Un abrazo,
 {{remitente}}
 {{remitente_empresa}} | {{remitente_telefono}}`,
     variables: [
       '{{contacto_nombre}}',
       '{{empresa}}',
-      '{{problema_concreto}}',
       '{{proceso_actual}}',
       '{{horas_mensuales}}',
-      '{{agenda_link}}',
       '{{remitente}}',
       '{{remitente_empresa}}',
       '{{remitente_telefono}}',
@@ -1153,37 +1151,38 @@ Saludos,
   },
   {
     id: 'tpl_wa_seguimiento_propuesta',
-    title: 'Seguimiento de propuesta por WhatsApp (2to1, sin adjuntos)',
+    title: 'Seguimiento de propuesta por WhatsApp (resumen claro)',
     channel: 'whatsapp',
     category: 'Seguimiento de Propuesta',
-    body: `Hola {{contacto_nombre}}, te escribo corto sobre la propuesta de {{valor}}. Resumen: cubre {{alcance_resumido}} y el retorno está en {{meses_retorno}} meses. Para avanzar la firma necesito dos cosas: la sesión técnica con {{equipo_tecnico}} y el visto bueno de {{area_aprobacion}}. ¿Te las coordino yo?`,
+    body: `Hola {{contacto_nombre}}, ¿todo bien? Te escribo cortito por la propuesta de {{valor}} para {{empresa}}. En resumen: incluye {{alcance_resumido}} y se paga sola en unos {{meses_retorno}} meses. Para avanzar solo nos faltaría coordinar una charla breve con {{area_aprobacion}}. ¿Querés que la agendemos para esta semana?`,
     variables: [
       '{{contacto_nombre}}',
       '{{valor}}',
+      '{{empresa}}',
       '{{alcance_resumido}}',
       '{{meses_retorno}}',
-      '{{equipo_tecnico}}',
       '{{area_aprobacion}}',
     ],
   },
   {
     id: 'tpl_mail_seguimiento_propuesta',
-    title: 'Seguimiento de propuesta por email (resumen ejecutivo + próximo paso único)',
+    title: 'Seguimiento de propuesta por correo (resumen en 3 puntos)',
     channel: 'email',
     category: 'Seguimiento de Propuesta',
-    subject: '{{empresa}}: resumen de la propuesta y el próximo paso que necesitamos',
+    subject: '{{empresa}}: resumen de la propuesta y próximo paso',
     body: `Hola {{contacto_nombre}}:
 
-Te resumo la propuesta en tres puntos, para que no tengas que abrirla de nuevo:
+Te paso en limpio los 3 puntos clave de la propuesta para que los tengas a mano sin abrir todo el documento:
 
-1. Alcance de la fase 1: {{alcance_resumido}}
-2. Inversión: {{valor}}, con el ROI en {{meses_retorno}} meses sobre los números que nos pasaste.
-3. Lo único que falta para avanzar: {{proximo_paso}} con fecha {{fecha_reunion}}.
+1. Qué incluye esta primera etapa: {{alcance_resumido}}
+2. Inversión: {{valor}}, con recupero estimado en {{meses_retorno}} meses.
+3. Próximo paso para arrancar: {{proximo_paso}} el {{fecha_reunion}}.
 
-Adjunto el documento en PDF. Si el punto 3 lo podemos resolver en la llamada del {{fecha_reunion}}, cerramos en esa misma reunión.
+Si te parece bien, confirmame el horario del {{fecha_reunion}} y ya dejamos todo listo.
 
 Saludos,
-{{remitente}}`,
+{{remitente}}
+{{remitente_empresa}}`,
     variables: [
       '{{contacto_nombre}}',
       '{{empresa}}',
@@ -1193,14 +1192,15 @@ Saludos,
       '{{proximo_paso}}',
       '{{fecha_reunion}}',
       '{{remitente}}',
+      '{{remitente_empresa}}',
     ],
   },
   {
     id: 'tpl_wa_reactivacion_stalled',
-    title: 'Reactivación de deal stalled por WhatsApp',
+    title: 'Reactivar negocio frenado por WhatsApp (sin presionar)',
     channel: 'whatsapp',
-    category: 'Reactivación de Stalled',
-    body: `Hola {{contacto_nombre}}, te escribo porque {{dias_sin_contacto}} días sin novedades. No quiero insistirte: solo confirmo si {{deal_activo}} sigue en pie o si cambió la prioridad. Si cambió, ayudame a pasarlo al trimestre correcto y lo dejamos anotado. Si sigue igual, el paso que falta es {{proximo_paso}} y lo cerramos con una llamada de 10 minutos.`,
+    category: 'Reactivación',
+    body: `Hola {{contacto_nombre}}, ¿cómo va todo? Te escribo porque hace {{dias_sin_contacto}} días no hablamos sobre {{deal_activo}}. Cero presión: solo quería saber si sigue en carpeta para este mes o si preferís que lo pasemos más adelante. Si sigue firme, el único paso pendiente es {{proximo_paso}} y lo resolvemos en 10 minutos.`,
     variables: [
       '{{contacto_nombre}}',
       '{{dias_sin_contacto}}',
@@ -1210,32 +1210,32 @@ Saludos,
   },
   {
     id: 'tpl_mail_cierre',
-    title: 'Cierre por email: contrato y próximos pasos de onboarding',
+    title: 'Bienvenida y puesta en marcha por correo',
     channel: 'email',
     category: 'Cierre',
-    subject: 'Listo {{empresa}}: contrato firmado y arranque el {{fecha_inicio}}',
-    body: `{{contacto_nombre}}, gracias por empujar esto hasta el final.
+    subject: '¡Arrancamos {{empresa}}! Próximos pasos para el {{fecha_inicio}}',
+    body: `Hola {{contacto_nombre}}, ¡muchas gracias por la confianza!
 
-Adjunto el contrato firmado. Resumen de lo que sigue:
+Ya dejamos todo confirmado de nuestro lado. Te resumo cómo arrancamos:
 
-- Arranque: {{fecha_inicio}}
-- Kickoff con {{equipo_cliente}}: {{fecha_kickoff}}
-- Datos y accesos: los necesitamos antes del {{fecha_accesos}}
-- Sponsor de fase 1 en tu lado: {{nombre_sponsor}} acompaña la puesta en marcha
+- Fecha de inicio: {{fecha_inicio}}
+- Reunión de arranque con {{equipo_cliente}}: {{fecha_reunion}}
+- Referente del proyecto de tu lado: {{contacto_nombre}}
 
-Cualquier ajuste, escribime. Si todo está igual, confirmame el {{fecha_inicio}} y lo dejamos agendado.
+Cualquier duda escribime directo por acá o al WhatsApp. ¡Vamos con todo!
 
-Saludos,
-{{remitente}}`,
+Un abrazo,
+{{remitente}}
+{{remitente_empresa}}`,
     variables: [
       '{{contacto_nombre}}',
       '{{empresa}}',
       '{{fecha_inicio}}',
       '{{equipo_cliente}}',
-      '{{fecha_kickoff}}',
-      '{{fecha_accesos}}',
-      '{{nombre_sponsor}}',
+      '{{fecha_reunion}}',
       '{{remitente}}',
+      '{{remitente_empresa}}',
     ],
   },
 ];
+

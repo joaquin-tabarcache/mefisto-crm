@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
 import { Account, Contact, User, Deal } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
+import { ES_AR, formatAccountTier, formatDecisionRole, pluralize } from '../../i18n/es-AR';
 import { ActionTooltip } from '../ui/tooltip';
 import { useParams, useNavigate } from 'react-router-dom';
 import { NewAccountModal, NewAccountFormData } from './NewAccountModal';
@@ -74,8 +75,8 @@ export const Customer360View: React.FC = () => {
       annualRevenue: Number(data.annualRevenue),
       tier: data.tier,
       healthScore: 85,
-      website: `https://${data.name.toLowerCase().replace(/\s+/g, '')}.com`,
-      assignedRepId: data.assignedRepId || (users[0]?.id ?? 'user-sofia'),
+      website: `https://${data.name.toLowerCase().replace(/\s+/g, '')}.com.ar`,
+      assignedRepId: data.assignedRepId || (users[0]?.id ?? 'usr_sofia_albarracin'),
       cuit: data.cuit,
       province: data.province,
     });
@@ -96,7 +97,7 @@ export const Customer360View: React.FC = () => {
       decisionRole: data.decisionRole,
       sentiment: 'positive',
       lastContactDate: new Date().toISOString().split('T')[0],
-      notes: 'Contacto agregado desde ficha Customer 360.',
+      notes: 'Contacto sumado desde la ficha de la empresa.',
     });
 
     setIsNewContactModalOpen(false);
@@ -121,19 +122,19 @@ export const Customer360View: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
           <h1 className="text-2xl lg:text-3xl font-semibold text-[var(--ink)] tracking-tight">
-            Cuentas y contactos
+            {ES_AR.accounts.title}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            Directorio de empresas, estado de cuenta y organigrama de decisores clave.
+            {ES_AR.accounts.subtitle}
           </p>
         </div>
 
         <button
           onClick={() => setIsNewAccountModalOpen(true)}
-          className="flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition active:scale-98 shrink-0"
+          className="flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition active:scale-98 shrink-0 cursor-pointer"
         >
           <Plus size={16} />
-          Nueva cuenta
+          {ES_AR.accounts.newAccount}
         </button>
       </div>
 
@@ -143,7 +144,7 @@ export const Customer360View: React.FC = () => {
           <Search size={15} className="absolute left-3.5 top-3 text-[var(--muted)]" />
           <input
             type="text"
-            placeholder="Buscar empresa o industria..."
+            placeholder="Buscar empresa o rubro..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg pl-9 pr-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--blue)]"
@@ -151,17 +152,17 @@ export const Customer360View: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs text-[var(--muted)] font-medium">Segmento:</span>
+          <span className="text-xs text-[var(--muted)] font-medium">Tamaño:</span>
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
-            aria-label="Filtrar por segmento"
+            aria-label="Filtrar por tamaño de empresa"
             className="bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-xs text-[var(--ink)] font-medium focus:outline-none cursor-pointer"
           >
-            <option value="all">Todos los segmentos</option>
-            <option value="Enterprise">Enterprise</option>
-            <option value="Mid-Market">Mid-Market</option>
-            <option value="Growth">Growth</option>
+            <option value="all">Todos los tamaños</option>
+            <option value="Growth">Pyme</option>
+            <option value="Mid-Market">Mediana</option>
+            <option value="Enterprise">Grande</option>
           </select>
         </div>
       </div>
@@ -171,7 +172,7 @@ export const Customer360View: React.FC = () => {
         {/* Left Column: Accounts Directory */}
         <div className="lg:col-span-5 flex flex-col gap-3">
           <div className="text-xs font-semibold text-[var(--muted)]">
-            Empresas registradas ({filteredAccounts.length})
+            Empresas registradas ({pluralize(filteredAccounts.length, 'empresa')})
           </div>
 
           <div className="flex flex-col gap-2.5 max-h-[660px] overflow-y-auto pr-1">
@@ -203,7 +204,7 @@ export const Customer360View: React.FC = () => {
                           : 'bg-[var(--subtle)] text-[var(--muted)]'
                       }`}
                     >
-                      {account.tier}
+                      {formatAccountTier(account.tier)}
                     </span>
                   </div>
 
@@ -211,10 +212,10 @@ export const Customer360View: React.FC = () => {
 
                   <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)]">
                     <span className="flex items-center gap-1.5 font-medium">
-                      <Users size={13} /> {cntCount} {cntCount === 1 ? 'contacto' : 'contactos'}
+                      <Users size={13} /> {pluralize(cntCount, 'contacto')}
                     </span>
                     <div className="flex items-center gap-1.5 font-medium">
-                      <span>Salud:</span>
+                      <span>{ES_AR.accounts.healthScore}:</span>
                       <span
                         className={`font-semibold ${
                           account.healthScore >= 80
@@ -255,12 +256,15 @@ export const Customer360View: React.FC = () => {
                     href={selectedAccount.website}
                     target="_blank"
                     rel="noreferrer"
+                    title="Abrir sitio web"
                     className="text-[var(--muted)] hover:text-[var(--blue)] transition"
                   >
                     <ExternalLink size={16} />
                   </a>
                 </div>
-                <div className="text-sm text-[var(--muted)] mt-1">{selectedAccount.industry}</div>
+                <div className="text-sm text-[var(--muted)] mt-1">
+                  {selectedAccount.industry} · Empresa {formatAccountTier(selectedAccount.tier)}
+                </div>
               </div>
 
               {/* Health Score */}
@@ -272,7 +276,7 @@ export const Customer360View: React.FC = () => {
                   }
                 />
                 <div>
-                  <div className="text-[11px] text-[var(--muted)] font-medium">Salud de la cuenta</div>
+                  <div className="text-[11px] text-[var(--muted)] font-medium">{ES_AR.accounts.healthScore}</div>
                   <div className="text-sm font-bold text-[var(--ink)]">
                     {selectedAccount.healthScore} / 100
                   </div>
@@ -283,15 +287,17 @@ export const Customer360View: React.FC = () => {
             {/* Quick Metrics of Account */}
             <div className="grid grid-cols-3 gap-4 text-sm bg-[var(--paper)] p-4 rounded-xl border border-[var(--line)]">
               <div>
-                <span className="text-xs text-[var(--muted)] block font-medium">Empleados</span>
-                <strong className="text-[var(--ink)] text-sm">{selectedAccount.employeeCount} colaboradores</strong>
+                <span className="text-xs text-[var(--muted)] block font-medium">Equipo</span>
+                <strong className="text-[var(--ink)] text-sm">
+                  {pluralize(selectedAccount.employeeCount, 'persona')}
+                </strong>
               </div>
               <div>
-                <span className="text-xs text-[var(--muted)] block font-medium">Facturación anual</span>
+                <span className="text-xs text-[var(--muted)] block font-medium">Facturación anual est.</span>
                 <strong className="text-[var(--ink)] text-sm">{formatCurrency(selectedAccount.annualRevenue)}</strong>
               </div>
               <div>
-                <span className="text-xs text-[var(--muted)] block font-medium">Ejecutivo asignado</span>
+                <span className="text-xs text-[var(--muted)] block font-medium">Vendedor a cargo</span>
                 <strong className="text-[var(--ink)] text-sm">
                   {users.find((u) => u.id === selectedAccount.assignedRepId)?.name || 'Sin asignar'}
                 </strong>
@@ -302,20 +308,20 @@ export const Customer360View: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-3.5">
                 <h3 className="text-sm font-semibold text-[var(--ink)]">
-                  Contactos clave ({accountContacts.length})
+                  Contactos de la empresa ({pluralize(accountContacts.length, 'contacto')})
                 </h3>
                 <button
                   onClick={() => setIsNewContactModalOpen(true)}
-                  className="flex items-center gap-1.5 text-xs text-[var(--blue)] hover:text-[var(--blue-ink)] font-semibold"
+                  className="flex items-center gap-1.5 text-xs text-[var(--blue)] hover:text-[var(--blue-ink)] font-semibold cursor-pointer"
                 >
-                  <Plus size={15} /> Agregar contacto
+                  <Plus size={15} /> Sumar contacto
                 </button>
               </div>
 
               <div className="flex flex-col gap-3">
                 {accountContacts.length === 0 ? (
                   <div className="p-5 border border-dashed border-[var(--line)] text-center text-sm text-[var(--muted)] rounded-xl">
-                    No hay contactos registrados aún para esta empresa.
+                    No hay contactos anotados todavía para esta empresa.
                   </div>
                 ) : (
                   accountContacts.map((contact) => {
@@ -363,13 +369,7 @@ export const Customer360View: React.FC = () => {
                                     : 'bg-[var(--subtle)] text-[var(--muted)]'
                                 }`}
                               >
-                                {isDecisionMaker
-                                  ? 'Tomador de decisión'
-                                  : isChampion
-                                  ? 'Promotor interno'
-                                  : isBlocker
-                                  ? 'Observador crítico'
-                                  : 'Evaluador'}
+                                {formatDecisionRole(contact.decisionRole)}
                               </span>
                             </div>
                             <div className="text-xs text-[var(--muted)] mt-0.5">{contact.role}</div>
@@ -426,7 +426,7 @@ export const Customer360View: React.FC = () => {
             {/* Related Active Deals */}
             <div>
               <h3 className="text-sm font-semibold text-[var(--ink)] mb-3">
-                Oportunidades asociadas ({accountDeals.length})
+                Negocios con esta empresa ({pluralize(accountDeals.length, 'negocio')})
               </h3>
               <div className="flex flex-col gap-2.5 text-sm">
                 {accountDeals.map((deal) => (
@@ -442,10 +442,10 @@ export const Customer360View: React.FC = () => {
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-[var(--ink)]">
-                        {formatCurrency(deal.value)}
+                        {formatCurrency(deal.value, deal.currency || 'USD')}
                       </div>
                       <div className="text-xs text-[var(--blue)] font-semibold mt-0.5">
-                        {deal.calculatedProbability}% probabilidad
+                        {deal.calculatedProbability}% chance
                       </div>
                     </div>
                   </div>

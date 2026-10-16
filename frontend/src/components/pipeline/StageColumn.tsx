@@ -1,7 +1,8 @@
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Deal, Stage, Account, User, Contact } from '../../types/crm';
-import { formatCurrency, formatPercentage } from '../../lib/utils';
+import { formatCurrency, formatPercentage, toUsdEquivalent } from '../../lib/utils';
+import { ES_AR } from '../../i18n/es-AR';
 import { DealCard } from './DealCard';
 import { Layers, Plus } from 'lucide-react';
 
@@ -12,6 +13,7 @@ interface StageColumnProps {
   accounts: Account[];
   users: User[];
   contacts: Contact[];
+  exchangeRate?: number;
   nativeDragOverStageId: string | null;
   onNativeDragStart: (e: React.DragEvent, deal: Deal) => void;
   onNativeDragEnd: (e: React.DragEvent) => void;
@@ -31,6 +33,7 @@ export const StageColumn: React.FC<StageColumnProps> = ({
   accounts,
   users,
   contacts,
+  exchangeRate,
   nativeDragOverStageId,
   onNativeDragStart,
   onNativeDragEnd,
@@ -48,7 +51,10 @@ export const StageColumn: React.FC<StageColumnProps> = ({
   });
 
   const isDragOver = nativeDragOverStageId === stage.id || isDndOver;
-  const stageValue = stageDeals.reduce((sum, d) => sum + d.value, 0);
+  const stageValue = stageDeals.reduce(
+    (sum, d) => sum + toUsdEquivalent(d.value, d.currency || 'USD', exchangeRate),
+    0
+  );
 
   const isWonStage = stage.winProbability === 1.0;
   const isLostStage = stage.winProbability === 0.0;
@@ -71,9 +77,9 @@ export const StageColumn: React.FC<StageColumnProps> = ({
       onDragOver={(e) => onNativeDragOver(e, stage.id)}
       onDragLeave={(e) => onNativeDragLeave(e, stage.id)}
       onDrop={(e) => onNativeDrop(e, stage.id)}
-      className={`min-w-[320px] max-w-[340px] flex-1 bg-[var(--paper)] border rounded-xl flex flex-col transition-all duration-150 overflow-hidden shadow-xs ${
+      className={`min-w-[320px] max-w-[340px] flex-1 bg-[var(--paper)] border rounded-xl flex flex-col transition-colors duration-150 overflow-hidden shadow-xs ${
         isDragOver
-          ? 'border-[var(--blue)] ring-2 ring-[var(--blue)]/40 bg-blue-500/5 scale-[1.01]'
+          ? 'border-[var(--blue)] ring-2 ring-[var(--blue)]/40 bg-blue-500/5'
           : 'border-[var(--line)]'
       }`}
     >
@@ -96,9 +102,9 @@ export const StageColumn: React.FC<StageColumnProps> = ({
         {/* Stage Metrics */}
         <div className="flex items-center justify-between text-xs pt-1 border-t border-[var(--line)]/50">
           <span className="font-bold text-sm text-[var(--ink)]">
-            {formatCurrency(stageValue)}
+            {formatCurrency(stageValue, 'USD')}
           </span>
-          <span className="text-xs text-[var(--blue)] font-semibold">
+          <span className="text-xs text-[var(--blue)] font-semibold" title="Chance base de esta etapa">
             {formatPercentage(stage.winProbability)}
           </span>
         </div>
@@ -108,7 +114,7 @@ export const StageColumn: React.FC<StageColumnProps> = ({
       <div className="p-3 flex-1 flex flex-col gap-3 min-h-[440px] overflow-y-auto max-h-[700px]">
         {/* Dropzone visual hint when dragging over (tested by qa-frontend.mjs) */}
         {isDragOver && (
-          <div className="py-3 px-4 border-2 border-dashed border-[var(--blue)] bg-blue-500/10 rounded-lg text-center text-xs font-semibold text-[var(--blue)] animate-pulse select-none">
+          <div className="py-3 px-4 border-2 border-dashed border-[var(--blue)] bg-blue-500/10 rounded-lg text-center text-xs font-semibold text-[var(--blue)] select-none">
             Soltar aquí en {stage.name}
           </div>
         )}
@@ -116,7 +122,7 @@ export const StageColumn: React.FC<StageColumnProps> = ({
         {stageDeals.length === 0 && !isDragOver ? (
           <div className="h-40 flex flex-col items-center justify-center border-2 border-dashed border-[var(--line)] rounded-lg text-xs text-[var(--muted)] select-none">
             <Layers size={22} className="mb-1.5 opacity-40" />
-            <span>Sin oportunidades</span>
+            <span>{ES_AR.pipeline.emptyStage}</span>
           </div>
         ) : (
           stageDeals.map((deal) => {
@@ -149,7 +155,7 @@ export const StageColumn: React.FC<StageColumnProps> = ({
             onClick={() => onQuickAdd(stage.id)}
             className="w-full py-2.5 border border-dashed border-[var(--line)] hover:border-[var(--blue)] hover:text-[var(--blue)] text-[var(--muted)] rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition bg-transparent hover:bg-[var(--card)] cursor-pointer"
           >
-            <Plus size={14} /> Añadir oportunidad
+            <Plus size={14} /> {ES_AR.pipeline.quickAdd}
           </button>
         )}
       </div>

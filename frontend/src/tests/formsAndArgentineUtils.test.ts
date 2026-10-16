@@ -53,7 +53,8 @@ describe('FASE 1e - Fechas en Español (date-fns es-AR)', () => {
   });
 
   it('calcula estados relativos de vencimiento', () => {
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const relToday = formatDueDateRelative(today);
     expect(relToday.text).toBe('Vence hoy');
     expect(relToday.isDueToday).toBe(true);

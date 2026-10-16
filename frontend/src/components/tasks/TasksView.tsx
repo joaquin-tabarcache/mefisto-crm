@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
 import { SalesTask, Interaction, Deal, Account, User } from '../../types/crm';
 import { formatDueDateRelative } from '../../utils/dateUtils';
+import { ES_AR, pluralize } from '../../i18n/es-AR';
 import { NewTaskModal, NewTaskFormData } from './NewTaskModal';
 import { NewInteractionModal, NewInteractionFormData } from './NewInteractionModal';
 import {
@@ -71,32 +72,34 @@ export const TasksView: React.FC = () => {
     setIsLogInteractionOpen(false);
   };
 
+  const pendingCount = tasks.filter((t) => !t.completed).length;
+
   return (
     <div className="flex-1 flex flex-col p-4 lg:p-8 max-w-7xl mx-auto w-full">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
           <h1 className="text-2xl lg:text-3xl font-semibold text-[var(--ink)] tracking-tight">
-            Actividades y tareas
+            {ES_AR.tasks.title}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            Registro de interacciones con clientes y compromisos de seguimiento pendientes.
+            {ES_AR.tasks.subtitle}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setIsLogInteractionOpen(true)}
-            className="flex items-center gap-1.5 bg-[var(--card)] hover:bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] px-4 py-2 rounded-lg text-sm font-medium transition shadow-xs"
+            className="flex items-center gap-1.5 bg-[var(--card)] hover:bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] px-4 py-2 rounded-lg text-sm font-medium transition shadow-xs cursor-pointer"
           >
-            <Plus size={16} /> Registrar actividad
+            <Plus size={16} /> {ES_AR.tasks.logInteraction}
           </button>
 
           <button
             onClick={() => setIsNewTaskModalOpen(true)}
-            className="flex items-center gap-1.5 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition active:scale-98"
+            className="flex items-center gap-1.5 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition active:scale-98 cursor-pointer"
           >
-            <Plus size={16} /> Nueva tarea
+            <Plus size={16} /> {ES_AR.tasks.newTask}
           </button>
         </div>
       </div>
@@ -107,7 +110,7 @@ export const TasksView: React.FC = () => {
         <div className="lg:col-span-5 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-[var(--ink)]">
-              Tareas pendientes ({tasks.filter((t) => !t.completed).length})
+              Tareas pendientes ({pluralize(pendingCount, 'pendiente')})
             </h2>
           </div>
 
@@ -167,7 +170,7 @@ export const TasksView: React.FC = () => {
                       >
                         <Calendar size={13} /> {dueInfo.text}
                       </span>
-                      {deal && <span className="truncate max-w-[150px]">Oportunidad: {deal.title}</span>}
+                      {deal && <span className="truncate max-w-[150px]">Negocio: {deal.title}</span>}
                     </div>
                   </div>
 
@@ -191,7 +194,7 @@ export const TasksView: React.FC = () => {
         {/* Right Column: Interactions */}
         <div className="lg:col-span-7 flex flex-col gap-3">
           <h2 className="text-base font-semibold text-[var(--ink)]">
-            Bitácora de interacciones registradas
+            {ES_AR.tasks.interactionsTitle}
           </h2>
 
           <div className="flex flex-col gap-3">
@@ -200,8 +203,6 @@ export const TasksView: React.FC = () => {
               const author = users.find((u) => u.id === interaction.authorId);
 
               const getIcon = () => {
-                // Hermes V2: one accent. The glyph distinguishes the channel;
-                // colour stays reserved for state, not decoration.
                 const accent = 'text-[var(--blue)]';
                 switch (interaction.type) {
                   case 'call':
@@ -233,7 +234,7 @@ export const TasksView: React.FC = () => {
                     </div>
 
                     <span className="text-xs text-[var(--muted)]">
-                      {new Date(interaction.createdAt).toLocaleDateString()}
+                      {new Date(interaction.createdAt).toLocaleDateString('es-AR')}
                     </span>
                   </div>
 
@@ -243,7 +244,7 @@ export const TasksView: React.FC = () => {
 
                   <div className="flex items-center justify-between mt-3 text-xs text-[var(--muted)]">
                     <span>Empresa: <strong className="text-[var(--ink)]">{account?.name || 'Cliente'}</strong></span>
-                    <span>Registrado por: <strong>{author?.name.split(' ')[0]}</strong></span>
+                    <span>Anotado por: <strong>{author?.name.split(' ')[0]}</strong></span>
                   </div>
                 </div>
               );
@@ -260,7 +261,7 @@ export const TasksView: React.FC = () => {
         deals={deals}
       />
 
-      {/* Modal Registrar Actividad */}
+      {/* Modal Anotar un contacto */}
       <NewInteractionModal
         open={isLogInteractionOpen}
         onClose={() => setIsLogInteractionOpen(false)}

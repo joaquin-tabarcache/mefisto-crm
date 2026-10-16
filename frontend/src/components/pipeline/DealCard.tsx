@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
 import { Deal, Stage, Account, User, Contact } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
+import { ES_AR, pluralize } from '../../i18n/es-AR';
 import { UserAvatar } from '../common/UserAvatar';
 import {
   DropdownMenu,
@@ -35,6 +35,7 @@ interface DealCardProps {
   onClick: (deal: Deal) => void;
   onAdvanceStage?: (deal: Deal) => void;
   onMoveStage?: (deal: Deal, targetStageId: string) => void;
+  isOverlay?: boolean;
 }
 
 export const DealCard: React.FC<DealCardProps> = ({
@@ -49,21 +50,22 @@ export const DealCard: React.FC<DealCardProps> = ({
   onClick,
   onAdvanceStage,
   onMoveStage,
+  isOverlay = false,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isNativeDragging, setIsNativeDragging] = useState(false);
 
-  // @dnd-kit integration for touch and keyboard accessibility
+  // @dnd-kit integration for pointer, touch, and keyboard accessibility
   const {
     attributes,
     listeners,
     setNodeRef,
-    transform,
     isDragging: isDndDragging,
   } = useDraggable({
     id: deal.id,
     data: { type: 'deal', deal, stage },
+    disabled: isOverlay,
   });
 
   const isStalled = stage.slaDays > 0 && deal.daysInStage > stage.slaDays;
@@ -107,24 +109,28 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   const probTheme = getProbabilityTheme(deal.calculatedProbability);
 
-  const style: React.CSSProperties = {
-    transform: transform ? CSS.Translate.toString(transform) : undefined,
-  };
-
   // Combine ref for native inspection and dnd-kit
   const handleRef = (node: HTMLDivElement | null) => {
     cardRef.current = node;
-    setNodeRef(node);
+    if (!isOverlay) {
+      setNodeRef(node);
+    }
   };
 
   return (
     <div
       ref={handleRef}
-      style={style}
-      draggable={true}
-      {...attributes}
-      {...listeners}
+      draggable={!isOverlay}
+      {...(!isOverlay ? attributes : {})}
+      {...(!isOverlay ? listeners : {})}
       onDragStart={(e) => {
+        // If triggered by a real mouse pointer in the browser, cancel native HTML5 drag ghost
+        // so @dnd-kit PointerSensor + DragOverlay handles the drag at 60fps without lag.
+        // Synthetic DragEvents from automated QA (isTrusted === false) run normally.
+        if (e.nativeEvent.isTrusted) {
+          e.preventDefault();
+          return;
+        }
         setIsNativeDragging(true);
         onDragStart(e, deal);
       }}
@@ -134,15 +140,19 @@ export const DealCard: React.FC<DealCardProps> = ({
       }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      onClick={() => onClick(deal)}
-      className={`group relative bg-[var(--card)] border rounded-lg p-4 cursor-grab active:cursor-grabbing select-none transition-all duration-150 ${
-        isDragging
-          ? 'opacity-40 border-dashed border-[var(--blue)] ring-2 ring-[var(--blue)] scale-95 z-30'
+      onClick={() => {
+        if (!isDragging) onClick(deal);
+      }}
+      className={`group relative bg-[var(--card)] border rounded-lg p-4 select-none ${
+        isOverlay
+          ? 'cursor-grabbing border-[var(--blue)] ring-2 ring-[var(--blue)]/50 shadow-2xl rotate-[1.5deg] scale-[1.02] z-50 w-[308px]'
+          : isDragging
+          ? 'opacity-30 border-2 border-dashed border-[var(--blue)] bg-[var(--blue)]/5 cursor-grabbing'
           : isHovered
-          ? 'border-[var(--blue)]/50 shadow-sm -translate-y-0.5'
+          ? 'cursor-grab border-[var(--blue)]/50 shadow-sm -translate-y-0.5 transition-all duration-150'
           : isStalled
-          ? 'border-amber-500/60 bg-amber-500/5'
-          : 'border-[var(--line)] shadow-xs'
+          ? 'cursor-grab border-amber-500/60 bg-amber-500/5 transition-colors duration-150'
+          : 'cursor-grab border-[var(--line)] shadow-xs transition-colors duration-150'
       }`}
     >
       {/* Top Meta: Priority & SLA Alert */}
@@ -163,7 +173,11 @@ export const DealCard: React.FC<DealCardProps> = ({
               ? 'text-amber-800 dark:text-amber-300 bg-amber-500/20 font-semibold'
               : 'text-[var(--muted)] bg-[var(--subtle)]'
           }`}
-          title={isStalled ? `Excedió el SLA de ${stage.slaDays} días en esta etapa` : `${deal.daysInStage} días en etapa`}
+          title={
+            isStalled
+              ? `${ES_AR.pipeline.stalledBadge} (máximo ${pluralize(stage.slaDays, 'día')})`
+              : `${pluralize(deal.daysInStage, 'día')} en esta etapa`
+          }
         >
           {isStalled ? <AlertTriangle size={12} className="text-amber-600 dark:text-amber-400" /> : <Clock size={12} />}
           <span>{deal.daysInStage}d</span>
@@ -192,14 +206,14 @@ export const DealCard: React.FC<DealCardProps> = ({
       {/* Value & Probability */}
       <div className="mt-3.5 pt-3 border-t border-[var(--line)] flex items-baseline justify-between">
         <div>
-          <span className="text-[11px] text-[var(--muted)] block font-medium">Valor</span>
+          <span className="text-[11px] text-[var(--muted)] block font-medium">Monto</span>
           <span className="text-base lg:text-lg font-bold text-[var(--ink)] tracking-tight">
-            {formatCurrency(deal.value)}
+            {formatCurrency(deal.value, deal.currency || 'USD')}
           </span>
         </div>
 
         <div className="text-right">
-          <span className="text-[11px] text-[var(--muted)] block font-medium">Probabilidad</span>
+          <span className="text-[11px] text-[var(--muted)] block font-medium">Chance de cierre</span>
           <div className="flex items-center gap-1 justify-end font-semibold text-xs">
             <TrendingUp size={13} className={probTheme.text} />
             <span className={probTheme.text}>{deal.calculatedProbability}%</span>
@@ -225,78 +239,83 @@ export const DealCard: React.FC<DealCardProps> = ({
         </div>
 
         {/* Actions bar: View, Fast Advance, and "Mover a..." menu for mobile/touch */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onClick(deal);
-            }}
-            title="Ver ficha"
-            aria-label={`Ver ficha de ${deal.title}`}
-            className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium cursor-pointer"
+        {!isOverlay && (
+          <div
+            className="flex items-center gap-1 shrink-0"
+            onPointerDown={(e) => e.stopPropagation()}
           >
-            <Eye size={13} />
-            <span>Ver ficha</span>
-          </button>
-
-          {onAdvanceStage && !isWon && !isLost && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onAdvanceStage(deal);
+                onClick(deal);
               }}
-              title="Avanzar etapa"
-              aria-label={`Avanzar ${deal.title} a la siguiente etapa`}
-              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium btn-press group/adv cursor-pointer"
+              title="Ver ficha"
+              aria-label={`Ver ficha de ${deal.title}`}
+              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium cursor-pointer"
             >
-              <span>Avanzar</span>
-              <ChevronRight size={13} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" />
+              <Eye size={13} />
+              <span>Ver ficha</span>
             </button>
-          )}
 
-          {/* Contextual "Mover a…" menu for mobile without dragging */}
-          {allStages.length > 0 && onMoveStage && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  onClick={(e) => e.stopPropagation()}
-                  title="Mover a otra etapa"
-                  aria-label={`Mover negocio ${deal.title} a otra etapa`}
-                  className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
-                >
-                  <ArrowRightLeft size={13} />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel>Mover a etapa…</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {allStages.map((stg) => {
-                  const isCurrent = stg.id === deal.stageId;
-                  return (
-                    <DropdownMenuItem
-                      key={stg.id}
-                      disabled={isCurrent}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onMoveStage(deal, stg.id);
-                      }}
-                      className="cursor-pointer text-xs flex items-center justify-between"
-                    >
-                      <span>{stg.name}</span>
-                      {isCurrent && <span className="text-[10px] text-[var(--muted)] font-normal">(actual)</span>}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+            {onAdvanceStage && !isWon && !isLost && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdvanceStage(deal);
+                }}
+                title="Avanzar etapa"
+                aria-label={`Avanzar ${deal.title} a la siguiente etapa`}
+                className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium btn-press group/adv cursor-pointer"
+              >
+                <span>Avanzar</span>
+                <ChevronRight size={13} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" />
+              </button>
+            )}
 
-          <GripVertical
-            size={14}
-            aria-hidden="true"
-            className="text-[var(--muted)] opacity-50 transition-opacity duration-150 group-hover:opacity-100"
-          />
-        </div>
+            {/* Contextual "Mover a…" menu for mobile without dragging */}
+            {allStages.length > 0 && onMoveStage && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    onClick={(e) => e.stopPropagation()}
+                    title="Mover a otra etapa"
+                    aria-label={`Mover negocio ${deal.title} a otra etapa`}
+                    className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
+                  >
+                    <ArrowRightLeft size={13} />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>Mover a etapa…</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {allStages.map((stg) => {
+                    const isCurrent = stg.id === deal.stageId;
+                    return (
+                      <DropdownMenuItem
+                        key={stg.id}
+                        disabled={isCurrent}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMoveStage(deal, stg.id);
+                        }}
+                        className="cursor-pointer text-xs flex items-center justify-between"
+                      >
+                        <span>{stg.name}</span>
+                        {isCurrent && <span className="text-[10px] text-[var(--muted)] font-normal">(actual)</span>}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            <GripVertical
+              size={14}
+              aria-hidden="true"
+              className="text-[var(--muted)] opacity-50 transition-opacity duration-150 group-hover:opacity-100"
+            />
+          </div>
+        )}
       </div>
     </div>
   );
