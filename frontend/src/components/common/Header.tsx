@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCrmStore } from '../../store/crmStore';
-import { Building2, Moon, Sun, Database, HardDrive } from 'lucide-react';
+import { Building2, Moon, Sun, Database, HardDrive, Search } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
 import { BackupModal } from './BackupModal';
+import { GlobalCommandPalette } from './GlobalCommandPalette';
 import { ActionTooltip } from '../ui/tooltip';
 
 interface HeaderProps {
@@ -12,6 +13,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) => {
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
 
   const {
     activeTenant,
@@ -23,6 +25,17 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
     setActiveTenant,
     setActiveUser,
   } = useCrmStore();
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleTenantSelect = async (id: string) => {
     await setActiveTenant(id);
@@ -68,7 +81,15 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
               </div>
             </div>
 
-            <div className="md:hidden flex items-center gap-2">
+            <div className="md:hidden flex items-center gap-1.5">
+              <button
+                onClick={() => setIsCommandOpen(true)}
+                title="Búsqueda rápida (Ctrl+K)"
+                aria-label="Búsqueda rápida"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition"
+              >
+                <Search size={18} />
+              </button>
               <button
                 onClick={toggleTheme}
                 title={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
@@ -89,7 +110,20 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
           </div>
 
           {/* Selector de Empresa, Rol ("Ver como") y Controles */}
-          <div className="flex flex-wrap items-center gap-2 md:gap-3 w-full md:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-2 md:gap-2.5 w-full md:w-auto justify-end">
+            {/* Búsqueda Global Ctrl+K */}
+            <button
+              onClick={() => setIsCommandOpen(true)}
+              title="Búsqueda rápida de negocios, clientes y secciones (Ctrl+K)"
+              className="hidden md:flex items-center gap-2 bg-[var(--card)] hover:bg-[var(--subtle)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-xs text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
+            >
+              <Search size={14} className="text-[var(--blue)]" aria-hidden="true" />
+              <span>Buscar o ir a…</span>
+              <kbd className="px-1.5 py-0.5 text-[11px] font-semibold bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)] rounded">
+                Ctrl K
+              </kbd>
+            </button>
+
             {/* Selector de Empresa */}
             <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-sm">
               <Building2 size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
@@ -167,6 +201,9 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
           </div>
         </div>
       </header>
+
+      {/* Búsqueda rápida global Ctrl+K */}
+      <GlobalCommandPalette open={isCommandOpen} onClose={() => setIsCommandOpen(false)} />
 
       {/* Modal de Respaldo y Restablecimiento */}
       <BackupModal isOpen={isBackupOpen} onClose={() => setIsBackupOpen(false)} />

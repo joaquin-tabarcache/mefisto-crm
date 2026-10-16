@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
-import { Account, Contact, User, Deal } from '../../types/crm';
+import { Account, Contact, User, Deal, Interaction } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
 import { ES_AR, formatAccountTier, formatDecisionRole, pluralize } from '../../i18n/es-AR';
 import { ActionTooltip } from '../ui/tooltip';
@@ -16,17 +16,24 @@ import {
   ExternalLink,
   HeartPulse,
   ArrowLeft,
+  MapPin,
+  FileText,
 } from 'lucide-react';
+
+type DossierTab = 'resumen' | 'contactos' | 'negocios' | 'historial' | 'notas';
 
 export const Customer360View: React.FC = () => {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [interactions, setInteractions] = useState<Interaction[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [tierFilter, setTierFilter] = useState('all');
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [activeTab, setActiveTab] = useState<DossierTab>('resumen');
+  const [accountNotes, setAccountNotes] = useState<Record<string, string>>({});
 
   // Modals
   const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
@@ -42,6 +49,7 @@ export const Customer360View: React.FC = () => {
     const usrs = crmStorage.getUsers().filter((u) => u.tenantId === crmStorage.getActiveTenant().id);
     setUsers(usrs);
     setDeals(crmStorage.getDeals());
+    setInteractions(crmStorage.getInteractions());
     if (accs.length > 0 && !selectedAccount) {
       if (id) {
         const matching = accs.find((a) => a.id === id);
@@ -115,6 +123,7 @@ export const Customer360View: React.FC = () => {
 
   const accountContacts = contacts.filter((c) => c.accountId === selectedAccount?.id);
   const accountDeals = deals.filter((d) => d.accountId === selectedAccount?.id);
+  const accountInteractions = interactions.filter((i) => i.accountId === selectedAccount?.id);
 
   return (
     <div className="flex-1 flex flex-col p-4 lg:p-8 max-w-7xl mx-auto w-full">
@@ -208,7 +217,10 @@ export const Customer360View: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="text-xs text-[var(--muted)] mt-1">{account.industry}</div>
+                  <div className="text-xs text-[var(--muted)] mt-1 flex flex-wrap items-center gap-2">
+                    <span>{account.industry}</span>
+                    {account.province && <span>· {account.province}</span>}
+                  </div>
 
                   <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)] tabular-nums">
                     <span className="flex items-center gap-1.5 font-medium">
@@ -235,18 +247,19 @@ export const Customer360View: React.FC = () => {
 
         {/* Right Column: Account Detail Dossier */}
         {selectedAccount ? (
-          <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--line)] rounded-md p-6 flex flex-col gap-6">
+          <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--line)] rounded-md p-6 flex flex-col gap-5">
             {id && (
               <button
                 onClick={() => navigate('/cuentas')}
-                className="lg:hidden inline-flex items-center gap-1.5 text-xs text-[var(--blue)] font-semibold mb-2 hover:underline"
+                className="lg:hidden inline-flex items-center gap-1.5 text-xs text-[var(--blue)] font-semibold mb-1 hover:underline"
               >
                 <ArrowLeft size={14} />
                 <span>Volver a todas las cuentas</span>
               </button>
             )}
-            {/* Account Hero Banner */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[var(--line)]">
+
+            {/* Account Hero Banner with Rubro, Provincia & CUIT */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--line)]">
               <div>
                 <div className="flex items-center gap-2.5">
                   <h2 className="text-xl font-bold text-[var(--ink)]">
@@ -263,8 +276,16 @@ export const Customer360View: React.FC = () => {
                     <ExternalLink size={16} />
                   </a>
                 </div>
-                <div className="text-sm text-[var(--muted)] mt-1">
-                  {selectedAccount.industry} · Empresa {formatAccountTier(selectedAccount.tier)}
+                <div className="text-xs text-[var(--muted)] mt-1 flex flex-wrap items-center gap-2">
+                  <span>{selectedAccount.industry}</span>
+                  <span>· Empresa {formatAccountTier(selectedAccount.tier)}</span>
+                  <span className="inline-flex items-center gap-1 text-[var(--ink)] font-medium">
+                    <MapPin size={12} className="text-[var(--blue)]" />
+                    {selectedAccount.province || 'Buenos Aires'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] font-mono text-[11px]">
+                    CUIT: {selectedAccount.cuit || '30-71429812-9'}
+                  </span>
                 </div>
               </div>
 
@@ -307,148 +328,233 @@ export const Customer360View: React.FC = () => {
               </div>
             </div>
 
-            {/* Key Contacts */}
-            <div>
-              <div className="flex items-center justify-between mb-3.5">
-                <h3 className="text-sm font-semibold text-[var(--ink)]">
-                  Contactos de la empresa ({pluralize(accountContacts.length, 'contacto')})
-                </h3>
+            {/* Dossier Section Tabs */}
+            <div className="flex items-center gap-1.5 border-b border-[var(--line)] pb-2 overflow-x-auto text-xs">
+              {(
+                [
+                  { key: 'resumen', label: 'Resumen completo' },
+                  { key: 'contactos', label: `Contactos (${accountContacts.length})` },
+                  { key: 'negocios', label: `Negocios (${accountDeals.length})` },
+                  { key: 'historial', label: `Historial (${accountInteractions.length})` },
+                  { key: 'notas', label: 'Notas' },
+                ] as const
+              ).map((tab) => (
                 <button
-                  onClick={() => setIsNewContactModalOpen(true)}
-                  className="flex items-center gap-1.5 text-xs text-[var(--blue)] hover:text-[var(--blue-ink)] font-semibold cursor-pointer"
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`px-3 py-1.5 rounded-md font-semibold transition cursor-pointer shrink-0 ${
+                    activeTab === tab.key
+                      ? 'bg-[var(--ink)] text-[var(--paper)]'
+                      : 'text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)]'
+                  }`}
                 >
-                  <Plus size={15} /> Sumar contacto
+                  {tab.label}
                 </button>
-              </div>
+              ))}
+            </div>
 
-              <div className="flex flex-col gap-3">
-                {accountContacts.length === 0 ? (
-                  <div className="p-5 border border-dashed border-[var(--line)] text-center text-sm text-[var(--muted)] rounded-md">
-                    No hay contactos anotados todavía para esta empresa.
-                  </div>
-                ) : (
-                  accountContacts.map((contact) => {
-                    const isDecisionMaker = contact.decisionRole === 'decision_maker';
-                    const isChampion = contact.decisionRole === 'champion';
-                    const isBlocker = contact.decisionRole === 'blocker';
+            {/* Key Contacts (shown in Resumen and Contactos tabs) */}
+            {(activeTab === 'resumen' || activeTab === 'contactos') && (
+              <div>
+                <div className="flex items-center justify-between mb-3.5">
+                  <h3 className="text-sm font-semibold text-[var(--ink)]">
+                    Contactos de la empresa ({pluralize(accountContacts.length, 'contacto')})
+                  </h3>
+                  <button
+                    onClick={() => setIsNewContactModalOpen(true)}
+                    className="flex items-center gap-1.5 text-xs text-[var(--blue)] hover:text-[var(--blue-ink)] font-semibold cursor-pointer"
+                  >
+                    <Plus size={15} /> Sumar contacto
+                  </button>
+                </div>
 
-                    return (
-                      <div
-                        key={contact.id}
-                        className="p-4 rounded-md border border-[var(--line)] bg-[var(--paper)] transition text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="flex items-start gap-3.5">
-                          <div
-                            className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                              isDecisionMaker
-                                ? 'bg-[var(--blue)] text-white'
-                                : isChampion
-                                ? 'bg-[#065F46] text-white'
-                                : isBlocker
-                                ? 'bg-[#991B1B] text-white'
-                                : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
-                            }`}
-                          >
-                            {contact.name.charAt(0)}
+                <div className="flex flex-col gap-3">
+                  {accountContacts.length === 0 ? (
+                    <div className="p-5 border border-dashed border-[var(--line)] text-center text-sm text-[var(--muted)] rounded-md">
+                      No hay contactos anotados todavía para esta empresa.
+                    </div>
+                  ) : (
+                    accountContacts.map((contact) => {
+                      const isDecisionMaker = contact.decisionRole === 'decision_maker';
+                      const isChampion = contact.decisionRole === 'champion';
+                      const isBlocker = contact.decisionRole === 'blocker';
+
+                      return (
+                        <div
+                          key={contact.id}
+                          className="p-4 rounded-md border border-[var(--line)] bg-[var(--paper)] transition text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <div
+                              className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
+                                isDecisionMaker
+                                  ? 'bg-[var(--blue)] text-white'
+                                  : isChampion
+                                  ? 'bg-[#065F46] text-white'
+                                  : isBlocker
+                                  ? 'bg-[#991B1B] text-white'
+                                  : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
+                              }`}
+                            >
+                              {contact.name.charAt(0)}
+                            </div>
+
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-semibold text-[var(--ink)]">{contact.name}</span>
+                                <span
+                                  className={`text-xs px-2 py-0.5 rounded font-medium ${
+                                    isDecisionMaker
+                                      ? 'bg-[var(--blue)]/10 text-[var(--blue)] font-semibold'
+                                      : isChampion
+                                      ? 'badge-emerald'
+                                      : isBlocker
+                                      ? 'badge-rose'
+                                      : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
+                                  }`}
+                                >
+                                  {formatDecisionRole(contact.decisionRole)}
+                                </span>
+                              </div>
+                              <div className="text-xs text-[var(--muted)] mt-0.5">{contact.role}</div>
+                              {contact.notes && (
+                                <div className="text-xs text-[var(--muted)] mt-1.5 bg-[var(--card)] p-2 rounded border border-[var(--line)] max-w-[68ch]">
+                                  "{contact.notes}"
+                                </div>
+                              )}
+                            </div>
                           </div>
 
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-semibold text-[var(--ink)]">{contact.name}</span>
-                              <span
-                                className={`text-xs px-2 py-0.5 rounded font-medium ${
-                                  isDecisionMaker
-                                    ? 'bg-[var(--blue)]/10 text-[var(--blue)] font-semibold'
-                                    : isChampion
-                                    ? 'badge-emerald'
-                                    : isBlocker
-                                    ? 'badge-rose'
-                                    : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
-                                }`}
-                              >
-                                {formatDecisionRole(contact.decisionRole)}
-                              </span>
-                            </div>
-                            <div className="text-xs text-[var(--muted)] mt-0.5">{contact.role}</div>
-                            {contact.notes && (
-                              <div className="text-xs text-[var(--muted)] mt-1.5 bg-[var(--card)] p-2 rounded border border-[var(--line)] max-w-[68ch]">
-                                "{contact.notes}"
-                              </div>
+                          {/* Communication Buttons with Visible Text Labels */}
+                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                            {contact.phone && (
+                              <ActionTooltip label={`Mandar WhatsApp a ${contact.name}`}>
+                                <a
+                                  href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
+                                  className="group/wa px-2.5 py-1.5 rounded btn-whatsapp transition-all duration-150 touch-manipulation flex items-center gap-1.5 text-xs font-semibold"
+                                >
+                                  <MessageCircle
+                                    size={15}
+                                    aria-hidden="true"
+                                    className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
+                                  />
+                                  <span>WhatsApp</span>
+                                </a>
+                              </ActionTooltip>
+                            )}
+                            {contact.email && (
+                              <ActionTooltip label={`Enviar correo a ${contact.name}`}>
+                                <a
+                                  href={`mailto:${contact.email}`}
+                                  aria-label={`Enviar correo a ${contact.name}`}
+                                  className="group/mail px-2.5 py-1.5 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation flex items-center gap-1.5 text-xs font-semibold"
+                                >
+                                  <Mail
+                                    size={15}
+                                    aria-hidden="true"
+                                    className="transition-transform duration-200 group-hover/mail:scale-110"
+                                  />
+                                  <span>Correo</span>
+                                </a>
+                              </ActionTooltip>
                             )}
                           </div>
                         </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
 
-                        {/* Communication Buttons */}
-                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                          {contact.phone && (
-                            <ActionTooltip label={`Mandar WhatsApp a ${contact.name}`}>
-                              <a
-                                href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
-                                className="group/wa p-2 rounded btn-whatsapp transition-all duration-150 touch-manipulation"
-                              >
-                                <MessageCircle
-                                  size={16}
-                                  aria-hidden="true"
-                                  className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
-                                />
-                              </a>
-                            </ActionTooltip>
-                          )}
-                          {contact.email && (
-                            <ActionTooltip label={`Enviar correo a ${contact.name}`}>
-                              <a
-                                href={`mailto:${contact.email}`}
-                                aria-label={`Enviar correo a ${contact.name}`}
-                                className="group/mail p-2 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation"
-                              >
-                                <Mail
-                                  size={16}
-                                  aria-hidden="true"
-                                  className="transition-transform duration-200 group-hover/mail:scale-110"
-                                />
-                              </a>
-                            </ActionTooltip>
-                          )}
+            {/* Related Active Deals (shown in Resumen and Negocios tabs) */}
+            {(activeTab === 'resumen' || activeTab === 'negocios') && (
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--ink)] mb-3">
+                  Negocios con esta empresa ({pluralize(accountDeals.length, 'negocio')})
+                </h3>
+                <div className="flex flex-col gap-2.5 text-sm tabular-nums">
+                  {accountDeals.map((deal) => (
+                    <div
+                      key={deal.id}
+                      className="p-3.5 bg-[var(--paper)] border border-[var(--line)] rounded-md flex items-center justify-between"
+                    >
+                      <div>
+                        <div className="font-semibold text-[var(--ink)]">{deal.title}</div>
+                        <div className="text-xs text-[var(--muted)] mt-0.5">
+                          Cierre estimado: {deal.expectedCloseDate}
                         </div>
                       </div>
-                    );
-                  })
+                      <div className="text-right">
+                        <div className="font-display font-bold text-[var(--ink)]">
+                          {formatCurrency(deal.value, deal.currency || 'USD')}
+                        </div>
+                        <div className="text-xs text-[var(--blue)] font-semibold mt-0.5">
+                          {deal.calculatedProbability}% chance
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Historial de Contacto Tab */}
+            {activeTab === 'historial' && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-[var(--ink)]">
+                  Historial de contactos ({pluralize(accountInteractions.length, 'registro')})
+                </h3>
+                {accountInteractions.length === 0 ? (
+                  <div className="p-5 border border-dashed border-[var(--line)] rounded-md text-center text-xs text-[var(--muted)]">
+                    Aún no se registraron llamadas, correos ni reuniones para esta cuenta.
+                  </div>
+                ) : (
+                  accountInteractions.map((inter) => (
+                    <div
+                      key={inter.id}
+                      className="p-3.5 rounded-md border border-[var(--line)] bg-[var(--paper)] text-xs space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <strong className="text-[var(--ink)] font-semibold">{inter.title}</strong>
+                        <span className="text-[var(--muted)] tabular-nums">
+                          {new Date(inter.createdAt).toLocaleDateString('es-AR')}
+                        </span>
+                      </div>
+                      <p className="text-[var(--muted)] leading-relaxed">{inter.content}</p>
+                    </div>
+                  ))
                 )}
               </div>
-            </div>
+            )}
 
-            {/* Related Active Deals */}
-            <div>
-              <h3 className="text-sm font-semibold text-[var(--ink)] mb-3">
-                Negocios con esta empresa ({pluralize(accountDeals.length, 'negocio')})
-              </h3>
-              <div className="flex flex-col gap-2.5 text-sm tabular-nums">
-                {accountDeals.map((deal) => (
-                  <div
-                    key={deal.id}
-                    className="p-3.5 bg-[var(--paper)] border border-[var(--line)] rounded-md flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="font-semibold text-[var(--ink)]">{deal.title}</div>
-                      <div className="text-xs text-[var(--muted)] mt-0.5">
-                        Cierre estimado: {deal.expectedCloseDate}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-display font-bold text-[var(--ink)]">
-                        {formatCurrency(deal.value, deal.currency || 'USD')}
-                      </div>
-                      <div className="text-xs text-[var(--blue)] font-semibold mt-0.5">
-                        {deal.calculatedProbability}% chance
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            {/* Notas de la Empresa Tab */}
+            {activeTab === 'notas' && (
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
+                  <FileText size={14} className="text-[var(--blue)]" />
+                  <span>Notas comerciales e internas de {selectedAccount.name}</span>
+                </label>
+                <textarea
+                  rows={4}
+                  value={
+                    accountNotes[selectedAccount.id] ??
+                    `Acuerdos comerciales, condiciones de pago habitual (30/60 días) y observaciones de entrega para ${selectedAccount.name}.`
+                  }
+                  onChange={(e) =>
+                    setAccountNotes((prev) => ({
+                      ...prev,
+                      [selectedAccount.id]: e.target.value,
+                    }))
+                  }
+                  className="w-full rounded-md border border-[var(--line)] bg-[var(--paper)] p-3 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                />
               </div>
-            </div>
+            )}
           </div>
         ) : null}
       </div>
@@ -471,3 +577,4 @@ export const Customer360View: React.FC = () => {
     </div>
   );
 };
+

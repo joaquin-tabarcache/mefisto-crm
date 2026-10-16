@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { NumericFormat } from 'react-number-format';
 import { Modal } from '../common/Modal';
 import { Stage, Account, User } from '../../types/crm';
-import { AlertCircle, PlusCircle, X } from 'lucide-react';
+import { crmStorage } from '../../services/storage';
+import { AlertCircle, PlusCircle, X, ChevronDown, ChevronUp, Building2 } from 'lucide-react';
+
+const DRAFT_STORAGE_KEY = 'mefisto_new_deal_draft';
 
 const DealFormSchema = z.object({
   title: z.string().min(3, 'Ingresá un título de al menos 3 caracteres'),
@@ -41,12 +44,18 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
   defaultStageId,
   defaultRepId,
 }) => {
+  const [showMoreFields, setShowMoreFields] = useState(false);
+  const [isQuickCreatingAccount, setIsQuickCreatingAccount] = useState(false);
+  const [newCompanyName, setNewCompanyName] = useState('');
+  const [newCompanyIndustry, setNewCompanyIndustry] = useState('Comercio y distribución');
+
   const {
     register,
     handleSubmit,
     control,
     watch,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<DealFormData>({
     resolver: zodResolver(DealFormSchema),
@@ -62,9 +71,63 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
     },
   });
 
+  // Restore draft from sessionStorage when opening
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<DealFormData>;
+        if (parsed.title) setValue('title', parsed.title);
+        if (parsed.value) setValue('value', parsed.value);
+        if (parsed.currency) setValue('currency', parsed.currency);
+      }
+    } catch {
+      // ignore
+    }
+    if (defaultStageId) setValue('stageId', defaultStageId);
+    if (defaultRepId) setValue('assignedToId', defaultRepId);
+  }, [isOpen, defaultStageId, defaultRepId, setValue]);
+
+  const watchedTitle = watch('title');
+  const watchedValue = watch('value');
   const currency = watch('currency');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({ title: watchedTitle, value: watchedValue, currency })
+      );
+    } catch {
+      // ignore
+    }
+  }, [isOpen, watchedTitle, watchedValue, currency]);
+
+  const handleQuickCreateAccount = () => {
+    if (!newCompanyName.trim()) return;
+    const created = crmStorage.addAccount({
+      name: newCompanyName.trim(),
+      industry: newCompanyIndustry,
+      employeeCount: 25,
+      annualRevenue: 150000,
+      tier: 'Growth',
+      healthScore: 85,
+      website: `https://${newCompanyName.trim().toLowerCase().replace(/\s+/g, '')}.com.ar`,
+      assignedRepId: defaultRepId || users[0]?.id || 'usr_sofia_albarracin',
+    });
+    setValue('accountId', created.id, { shouldValidate: true });
+    setNewCompanyName('');
+    setIsQuickCreatingAccount(false);
+  };
+
   const onValidSubmit = (data: DealFormData) => {
+    try {
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     onSubmit(data);
     reset();
     onClose();
@@ -160,24 +223,63 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
           </div>
         </div>
 
-        {/* Account */}
+        {/* Account with Inline Quick Create */}
         <div>
-          <label htmlFor="deal-account" className="block text-[var(--ink)] font-semibold mb-1">
-            Empresa / Cliente *
-          </label>
-          <select
-            id="deal-account"
-            {...register('accountId')}
-            className={`w-full bg-[var(--card)] border rounded-lg px-3 py-2 text-sm text-[var(--ink)] focus:outline-none ${
-              errors.accountId ? 'border-rose-500' : 'border-[var(--line)] focus:border-[var(--blue)]'
-            }`}
-          >
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.tier})
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="deal-account" className="block text-[var(--ink)] font-semibold">
+              Empresa / Cliente *
+            </label>
+            <button
+              type="button"
+              onClick={() => setIsQuickCreatingAccount((v) => !v)}
+              className="text-[11px] font-semibold text-[var(--blue)] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <Building2 size={12} />
+              <span>{isQuickCreatingAccount ? 'Elegir existente' : '+ Crear empresa nueva'}</span>
+            </button>
+          </div>
+
+          {isQuickCreatingAccount ? (
+            <div className="p-3 rounded-lg border border-[var(--blue)]/40 bg-[var(--paper)] space-y-2">
+              <input
+                type="text"
+                value={newCompanyName}
+                onChange={(e) => setNewCompanyName(e.target.value)}
+                placeholder="Nombre de la empresa nueva (ej. Metalúrgica Sur)"
+                className="w-full bg-[var(--card)] border border-[var(--line)] rounded px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newCompanyIndustry}
+                  onChange={(e) => setNewCompanyIndustry(e.target.value)}
+                  placeholder="Rubro"
+                  className="flex-1 bg-[var(--card)] border border-[var(--line)] rounded px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleQuickCreateAccount}
+                  className="px-3 py-1.5 rounded bg-[var(--blue)] text-white font-semibold text-xs hover:bg-[var(--blue-ink)] cursor-pointer"
+                >
+                  Sumar empresa
+                </button>
+              </div>
+            </div>
+          ) : (
+            <select
+              id="deal-account"
+              {...register('accountId')}
+              className={`w-full bg-[var(--card)] border rounded-lg px-3 py-2 text-sm text-[var(--ink)] focus:outline-none ${
+                errors.accountId ? 'border-rose-500' : 'border-[var(--line)] focus:border-[var(--blue)]'
+              }`}
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.tier})
+                </option>
+              ))}
+            </select>
+          )}
           {errors.accountId && (
             <p className="mt-1 text-rose-600 flex items-center gap-1 font-medium">
               <AlertCircle size={12} /> {errors.accountId.message}
@@ -185,71 +287,82 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
           )}
         </div>
 
-        {/* Stage & Priority */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="deal-stage" className="block text-[var(--ink)] font-semibold mb-1">
-              Etapa inicial
-            </label>
-            <select
-              id="deal-stage"
-              {...register('stageId')}
-              className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-            >
-              {stages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="deal-priority" className="block text-[var(--ink)] font-semibold mb-1">
-              Prioridad
-            </label>
-            <select
-              id="deal-priority"
-              {...register('priority')}
-              className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-            >
-              <option value="low">Baja</option>
-              <option value="medium">Media</option>
-              <option value="high">Alta</option>
-            </select>
-          </div>
+        {/* Essential Stage selector */}
+        <div>
+          <label htmlFor="deal-stage" className="block text-[var(--ink)] font-semibold mb-1">
+            Etapa inicial
+          </label>
+          <select
+            id="deal-stage"
+            {...register('stageId')}
+            className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+          >
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Assignee & Close Date */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="deal-rep" className="block text-[var(--ink)] font-semibold mb-1">
-              Responsable
-            </label>
-            <select
-              id="deal-rep"
-              {...register('assignedToId')}
-              className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-          </div>
+        {/* Collapsible "Más datos" section */}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setShowMoreFields((prev) => !prev)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
+          >
+            {showMoreFields ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <span>{showMoreFields ? 'Ocultar datos opcionales' : 'Más datos (prioridad, responsable, fecha de cierre)'}</span>
+          </button>
 
-          <div>
-            <label htmlFor="deal-date" className="block text-[var(--ink)] font-semibold mb-1">
-              Cierre estimado
-            </label>
-            <input
-              id="deal-date"
-              type="date"
-              {...register('expectedCloseDate')}
-              className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-            />
-          </div>
+          {showMoreFields && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 p-3 rounded-lg bg-[var(--paper)] border border-[var(--line)]">
+              <div>
+                <label htmlFor="deal-priority" className="block text-[var(--ink)] font-semibold mb-1">
+                  Prioridad
+                </label>
+                <select
+                  id="deal-priority"
+                  {...register('priority')}
+                  className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-2.5 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                >
+                  <option value="low">Baja</option>
+                  <option value="medium">Media</option>
+                  <option value="high">Alta</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="deal-rep" className="block text-[var(--ink)] font-semibold mb-1">
+                  Responsable
+                </label>
+                <select
+                  id="deal-rep"
+                  {...register('assignedToId')}
+                  className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-2.5 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                >
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="deal-date" className="block text-[var(--ink)] font-semibold mb-1">
+                  Cierre estimado
+                </label>
+                <input
+                  id="deal-date"
+                  type="date"
+                  {...register('expectedCloseDate')}
+                  className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg px-2.5 py-2 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Actions */}
@@ -274,3 +387,4 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
     </Modal>
   );
 };
+

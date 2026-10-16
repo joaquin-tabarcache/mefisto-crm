@@ -226,10 +226,17 @@ export const PlaybookView: React.FC = () => {
       });
       return;
     }
-    setSendingWhatsApp(true);
     const phoneDigits = selectedContact?.phone ? selectedContact.phone.replace(/[^0-9]/g, '') : '';
+    if (!phoneDigits || phoneDigits.length < 10) {
+      toast.error('El contacto no tiene un número de celular válido para WhatsApp', {
+        description: 'Agregá el teléfono móvil en formato argentino (+54 9 11 ...) desde la ficha de la empresa.',
+      });
+      return;
+    }
+    setSendingWhatsApp(true);
+    const normalizedArPhone = phoneDigits.startsWith('54') ? phoneDigits : `549${phoneDigits}`;
     const text = encodeURIComponent(bodyInterpolation.renderedText);
-    window.open(`https://wa.me/${phoneDigits}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${normalizedArPhone}?text=${text}`, '_blank');
     setTimeout(() => setSendingWhatsApp(false), 2200);
   };
 

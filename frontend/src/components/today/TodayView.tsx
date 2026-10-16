@@ -1,7 +1,13 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCrmStore } from '../../store/crmStore';
 import { formatCurrency } from '../../lib/utils';
+import {
+  fetchBnaOfficialDollar,
+  getCachedBnaQuote,
+  type BnaDollarQuote,
+} from '../../services/dolarBnaService';
+import { toast } from '../ui/sonner';
 import {
   Calendar,
   AlertTriangle,
@@ -9,7 +15,13 @@ import {
   TrendingUp,
   MessageCircle,
   Clock,
+  DollarSign,
+  RefreshCw,
+  X,
+  Sparkles,
 } from 'lucide-react';
+
+const ONBOARDING_DISMISSED_KEY = 'mefisto_onboarding_dismissed';
 
 export const TodayView: React.FC = () => {
   const navigate = useNavigate();
@@ -24,6 +36,68 @@ export const TodayView: React.FC = () => {
     getForecastSummary,
     toggleTask,
   } = useCrmStore();
+
+  const [bnaQuote, setBnaQuote] = useState<BnaDollarQuote>(() => getCachedBnaQuote());
+  const [isSyncingBna, setIsSyncingBna] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_DISMISSED_KEY) !== 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    void fetchBnaOfficialDollar(true).then((quote) => {
+      if (mounted) setBnaQuote(quote);
+    });
+    const onBnaEvent = (evt: Event) => {
+      const detail = (evt as CustomEvent<BnaDollarQuote>).detail;
+      if (detail && Number.isFinite(detail.venta)) {
+        setBnaQuote(detail);
+      }
+    };
+    window.addEventListener('mefisto-bna-updated', onBnaEvent);
+    return () => {
+      mounted = false;
+      window.removeEventListener('mefisto-bna-updated', onBnaEvent);
+    };
+  }, []);
+
+  const handleRefreshBna = async () => {
+    setIsSyncingBna(true);
+    try {
+      const quote = await fetchBnaOfficialDollar(true);
+      setBnaQuote(quote);
+      toast.success(`Dólar Oficial Banco Nación: $${quote.venta}`, {
+        description: `Compra $${quote.compra} · Venta $${quote.venta} (${quote.sourceLabel})`,
+      });
+    } finally {
+      setIsSyncingBna(false);
+    }
+  };
+
+  const dismissOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      localStorage.setItem(ONBOARDING_DISMISSED_KEY, 'true');
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleCompleteTaskWithUndo = (taskId: string, taskTitle: string) => {
+    void toggleTask(taskId);
+    toast.success(`Tarea cumplida: "${taskTitle}"`, {
+      action: {
+        label: 'Deshacer',
+        onClick: () => {
+          void toggleTask(taskId);
+        },
+      },
+    });
+  };
 
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -59,7 +133,28 @@ export const TodayView: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Live BNA Official Dollar Badge */}
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--line)] bg-[var(--card)] text-xs tabular-nums">
+              <DollarSign size={14} className="text-[#065F46] dark:text-[#6EE7B7]" />
+              <div>
+                <span className="text-[var(--muted)] font-medium mr-1.5">Dólar BNA Oficial:</span>
+                <strong className="font-display text-sm text-[var(--ink)]">
+                  Compra ${bnaQuote.compra} · Venta ${bnaQuote.venta}
+                </strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleRefreshBna()}
+                disabled={isSyncingBna}
+                title={`Sincronizar con ${bnaQuote.sourceLabel}`}
+                aria-label="Sincronizar cotización del Banco Nación"
+                className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--blue)] transition cursor-pointer"
+              >
+                <RefreshCw size={12} className={isSyncingBna ? 'animate-spin text-[var(--blue)]' : ''} />
+              </button>
+            </div>
+
             <button
               onClick={() => navigate('/ventas')}
               className="min-h-[42px] flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white font-semibold text-sm transition cursor-pointer"
@@ -69,6 +164,50 @@ export const TodayView: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Dismissible Onboarding Checklist for PyME teams */}
+        {showOnboarding && (
+          <div className="p-4 rounded-lg border border-[var(--blue)]/30 bg-[var(--card)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--blue)]">
+                <Sparkles size={14} />
+                <span>Primeros pasos sugeridos para hoy</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ink)] pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/cuentas')}
+                  className="hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+                >
+                  1. Revisar cuentas y contactos ({accounts.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/ventas')}
+                  className="hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+                >
+                  2. Actualizar negocios en el tablero ({deals.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/guias')}
+                  className="hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+                >
+                  3. Mandar seguimiento por WhatsApp con plantillas
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissOnboarding}
+              aria-label="Ocultar guía de primeros pasos"
+              className="self-end md:self-center text-xs text-[var(--muted)] hover:text-[var(--ink)] flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--line)] cursor-pointer"
+            >
+              <X size={13} />
+              <span>Ocultar</span>
+            </button>
+          </div>
+        )}
 
         {/* Cinta de Pulso Comercial (.ledger-strip) */}
         <div className="ledger-strip rounded-md overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] tabular-nums">
@@ -161,7 +300,7 @@ export const TodayView: React.FC = () => {
                   >
                     <div className="flex items-center gap-3">
                       <button
-                        onClick={() => void toggleTask(task.id)}
+                        onClick={() => handleCompleteTaskWithUndo(task.id, task.title)}
                         aria-label={`Marcar tarea "${task.title}" como cumplida`}
                         className="w-6 h-6 rounded border border-[var(--line)] hover:border-[#059669] flex items-center justify-center transition shrink-0 cursor-pointer"
                         title="Marcar como cumplida"
@@ -232,6 +371,9 @@ export const TodayView: React.FC = () => {
                         <p className="text-xs text-[var(--muted)] tabular-nums">
                           {acc?.name || 'Cliente'} • {stage?.name} • {deal.daysInStage} días (máx: {stage?.slaDays})
                         </p>
+                        <p className="text-[11px] font-medium text-[var(--blue)] mt-0.5">
+                          Próximo paso sugerido: Escribir a {dealContact?.name.split(' ')[0] || 'contacto'} para destrabar {stage?.name.toLowerCase()}
+                        </p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 tabular-nums">
@@ -241,10 +383,11 @@ export const TodayView: React.FC = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Enviar WhatsApp a ${dealContact.name}`}
-                            className="p-2 rounded btn-whatsapp transition"
+                            className="px-2.5 py-1.5 rounded btn-whatsapp transition flex items-center gap-1 text-xs font-semibold"
                             title={`Mandar WhatsApp a ${dealContact.name}`}
                           >
-                            <MessageCircle size={15} />
+                            <MessageCircle size={14} />
+                            <span className="hidden sm:inline">WhatsApp</span>
                           </a>
                         )}
                         <span className="font-display text-sm font-bold text-[var(--ink)]">
@@ -264,3 +407,4 @@ export const TodayView: React.FC = () => {
 };
 
 export default TodayView;
+

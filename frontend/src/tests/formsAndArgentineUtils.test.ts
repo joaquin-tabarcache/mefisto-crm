@@ -3,6 +3,7 @@ import { validateCuit, formatCuit } from '../utils/cuitValidator';
 import { validateAndFormatArgentinePhone, getWhatsAppUrl } from '../utils/phoneUtils';
 import { formatDateDisplay, formatDueDateRelative } from '../utils/dateUtils';
 import { formatCurrency, formatNumber } from '../lib/utils';
+import { parseBnaHtml, parseArgentineRateNumber } from '../services/dolarBnaService';
 
 describe('FASE 1e - Validador de CUIT Argentino (Módulo 11)', () => {
   it('valida CUITs reales con dígito verificador correcto', () => {
@@ -81,3 +82,41 @@ describe('FASE 1e - Monedas y Números es-AR', () => {
     expect(formatNumber(1500000)).toBe('1.500.000');
   });
 });
+
+describe('FASE 4 - Dólar Oficial Banco Nación Argentina (Scraping & Parser)', () => {
+  it('parsea números de pizarra BNA en formato argentino o internacional', () => {
+    expect(parseArgentineRateNumber('1480,00')).toBe(1480);
+    expect(parseArgentineRateNumber('1.530,50')).toBe(1530.5);
+    expect(parseArgentineRateNumber('1530.00')).toBe(1530);
+  });
+
+  it('extrae Compra, Venta y Fecha del HTML oficial de bna.com.ar/Personas', () => {
+    const sampleBnaHtml = `
+      <div class="tab-pane fade in active" id="billetes">
+        <table class="table cotizacion">
+          <thead>
+            <tr>
+              <th class="fechaCot">15/10/2026</th>
+              <th>Compra</th>
+              <th>Venta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tit">Dolar U.S.A</td>
+              <td>1480,00</td>
+              <td>1530,00</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="date">15/10/2026</div>
+      </div>
+    `;
+    const parsed = parseBnaHtml(sampleBnaHtml);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.compra).toBe(1480);
+    expect(parsed?.venta).toBe(1530);
+    expect(parsed?.fecha).toBe('15/10/2026');
+  });
+});
+

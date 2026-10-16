@@ -5,6 +5,7 @@ import { formatDueDateRelative } from '../../utils/dateUtils';
 import { ES_AR, pluralize } from '../../i18n/es-AR';
 import { NewTaskModal, NewTaskFormData } from './NewTaskModal';
 import { NewInteractionModal, NewInteractionFormData } from './NewInteractionModal';
+import { toast } from '../ui/sonner';
 import {
   CheckSquare,
   Square,
@@ -23,6 +24,9 @@ export const TasksView: React.FC = () => {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+
+  // Quick natural language task input
+  const [quickTaskInput, setQuickTaskInput] = useState('');
 
   // Modals
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
@@ -43,7 +47,47 @@ export const TasksView: React.FC = () => {
   }, []);
 
   const handleToggleTask = (id: string) => {
+    const target = tasks.find((t) => t.id === id);
     crmStorage.toggleTask(id);
+    if (target) {
+      toast.success(
+        target.completed ? `Tarea reabierta: "${target.title}"` : `Tarea cumplida: "${target.title}"`,
+        {
+          action: {
+            label: 'Deshacer',
+            onClick: () => {
+              crmStorage.toggleTask(id);
+            },
+          },
+        }
+      );
+    }
+  };
+
+  const handleQuickAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = quickTaskInput.trim();
+    if (!raw) return;
+
+    const lower = raw.toLowerCase();
+    let offsetDays = 0;
+    if (lower.includes('mañana')) offsetDays = 1;
+    else if (lower.includes('semana')) offsetDays = 7;
+
+    const dueDate = new Date(Date.now() + offsetDays * 86400000).toISOString().split('T')[0];
+    const priority = lower.includes('urgente') || lower.includes('hoy') ? 'urgent' : 'normal';
+
+    crmStorage.addTask({
+      title: raw,
+      dueDate,
+      priority,
+      completed: false,
+      assignedToId: crmStorage.getActiveUser().id,
+    });
+    setQuickTaskInput('');
+    toast.success('Tarea agregada rápidamente', {
+      description: `${raw} (vence: ${dueDate})`,
+    });
   };
 
   const handleCreateTask = (data: NewTaskFormData) => {
@@ -113,6 +157,24 @@ export const TasksView: React.FC = () => {
               Tareas pendientes ({pluralize(pendingCount, 'pendiente')})
             </h2>
           </div>
+
+          {/* Quick Natural-Language Task Creation Input */}
+          <form onSubmit={handleQuickAddTask} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={quickTaskInput}
+              onChange={(e) => setQuickTaskInput(e.target.value)}
+              aria-label="Carga rápida de tarea"
+              placeholder='Carga rápida: ej. "Llamar a Martín mañana"...'
+              className="flex-1 bg-[var(--card)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--blue)]"
+            />
+            <button
+              type="submit"
+              className="px-3 py-2 rounded-lg bg-[var(--ink)] text-[var(--paper)] text-xs font-semibold hover:opacity-90 transition cursor-pointer shrink-0"
+            >
+              Sumar
+            </button>
+          </form>
 
           <div className="flex flex-col gap-2.5">
             {tasks.map((task) => {

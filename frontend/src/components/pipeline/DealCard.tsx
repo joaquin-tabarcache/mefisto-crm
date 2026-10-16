@@ -203,6 +203,22 @@ export const DealCard: React.FC<DealCardProps> = ({
         )}
       </div>
 
+      {/* Próximo paso concreto para el vendedor */}
+      {!isWon && !isLost && (
+        <div className="mt-2 px-2.5 py-1.5 rounded bg-[var(--subtle)] border border-[var(--line)]/70 text-[11px] text-[var(--ink)] flex items-center gap-1.5">
+          <span className="font-semibold text-[var(--muted)] shrink-0">Próximo paso:</span>
+          <span className="truncate font-medium">
+            {isStalled
+              ? `Reactivar por WhatsApp (${deal.daysInStage}d sin avance)`
+              : stage.winProbability >= 0.7
+              ? 'Confirmar firma / orden de compra'
+              : stage.winProbability >= 0.4
+              ? 'Repasar propuesta con quien decide'
+              : 'Agendar reunión de relevamiento'}
+          </span>
+        </div>
+      )}
+
       {/* Value & Probability */}
       <div className="mt-3.5 pt-3 border-t border-[var(--line)] flex items-baseline justify-between">
         <div>
