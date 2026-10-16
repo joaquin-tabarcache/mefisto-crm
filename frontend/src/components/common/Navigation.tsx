@@ -81,7 +81,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   return (
     <nav className="border-b border-[var(--line)] bg-[var(--paper)] px-4 lg:px-8">
-      <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto py-2.5 scrollbar-none">
+      <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto py-2 scrollbar-none">
         {tabs.map((tab) => {
           const isActive = isTabActive(tab);
           return (
@@ -89,10 +89,10 @@ export const Navigation: React.FC<NavigationProps> = ({
               key={tab.id}
               onClick={() => handleTabClick(tab)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex items-center gap-2.5 px-4 py-2.5 rounded-md text-sm font-medium transition-all duration-150 whitespace-nowrap cursor-pointer ${
+              className={`min-h-[44px] flex items-center gap-2.5 px-4 py-2 rounded text-sm font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[var(--card)] text-[var(--blue)] shadow-xs font-semibold border border-[var(--blue)]/30'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
+                  ? 'bg-[var(--card)] text-[var(--blue)] font-semibold border border-[var(--blue)]/40 border-b-2 border-b-[var(--blue)]'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--card)]/70 border border-transparent'
               }`}
             >
               <span className={isActive ? 'text-[var(--blue)]' : 'text-[var(--muted)]'} aria-hidden="true">
@@ -102,10 +102,10 @@ export const Navigation: React.FC<NavigationProps> = ({
 
               {tab.badge !== undefined && tab.badge > 0 && (
                 <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                  className={`text-xs px-2 py-0.5 rounded font-semibold tabular-nums ${
                     tab.id === 'pipeline'
-                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-                      : 'bg-[var(--blue)]/15 text-[var(--blue)]'
+                      ? 'badge-amber'
+                      : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
                   }`}
                   title={
                     tab.id === 'pipeline'
@@ -118,7 +118,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               )}
 
               {tab.id === 'capacity' && isManager && (
-                <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-semibold badge-amber px-2 py-0.5 rounded">
                   Gerencia
                 </span>
               )}

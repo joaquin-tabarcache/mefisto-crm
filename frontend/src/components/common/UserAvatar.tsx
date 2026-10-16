@@ -8,14 +8,14 @@ interface UserAvatarProps {
 }
 
 const COLOR_PALETTE = [
-  'bg-blue-600 text-white',
-  'bg-emerald-600 text-white',
-  'bg-amber-600 text-white',
-  'bg-purple-600 text-white',
-  'bg-rose-600 text-white',
-  'bg-indigo-600 text-white',
-  'bg-teal-600 text-white',
-  'bg-slate-700 text-white',
+  'bg-[#1D2CE0] text-white',
+  'bg-[#065F46] text-white',
+  'bg-[#78350F] text-white',
+  'bg-[#5B21B6] text-white',
+  'bg-[#991B1B] text-white',
+  'bg-[#3730A3] text-white',
+  'bg-[#115E59] text-white',
+  'bg-[#1E293B] text-white',
 ];
 
 function getStableColor(str: string): string {

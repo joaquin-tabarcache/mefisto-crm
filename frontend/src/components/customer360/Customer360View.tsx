@@ -210,7 +210,7 @@ export const Customer360View: React.FC = () => {
 
                   <div className="text-xs text-[var(--muted)] mt-1">{account.industry}</div>
 
-                  <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)]">
+                  <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--line)] text-xs text-[var(--muted)] tabular-nums">
                     <span className="flex items-center gap-1.5 font-medium">
                       <Users size={13} /> {pluralize(cntCount, 'contacto')}
                     </span>
@@ -219,8 +219,8 @@ export const Customer360View: React.FC = () => {
                       <span
                         className={`font-semibold ${
                           account.healthScore >= 80
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-amber-700 dark:text-amber-400'
+                            ? 'text-[#065F46] dark:text-[#6EE7B7]'
+                            : 'text-[#78350F] dark:text-[#FDE68A]'
                         }`}
                       >
                         {account.healthScore}%
@@ -235,7 +235,7 @@ export const Customer360View: React.FC = () => {
 
         {/* Right Column: Account Detail Dossier */}
         {selectedAccount ? (
-          <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--line)] rounded-xl p-6 flex flex-col gap-6 shadow-xs">
+          <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--line)] rounded-md p-6 flex flex-col gap-6">
             {id && (
               <button
                 onClick={() => navigate('/cuentas')}
@@ -257,6 +257,7 @@ export const Customer360View: React.FC = () => {
                     target="_blank"
                     rel="noreferrer"
                     title="Abrir sitio web"
+                    aria-label={`Abrir sitio web de ${selectedAccount.name}`}
                     className="text-[var(--muted)] hover:text-[var(--blue)] transition"
                   >
                     <ExternalLink size={16} />
@@ -268,11 +269,13 @@ export const Customer360View: React.FC = () => {
               </div>
 
               {/* Health Score */}
-              <div className="flex items-center gap-2.5 bg-[var(--paper)] border border-[var(--line)] px-3.5 py-2 rounded-lg">
+              <div className="flex items-center gap-2.5 bg-[var(--paper)] border border-[var(--line)] px-3.5 py-2 rounded-md tabular-nums">
                 <HeartPulse
                   size={18}
                   className={
-                    selectedAccount.healthScore >= 80 ? 'text-emerald-500' : 'text-amber-500'
+                    selectedAccount.healthScore >= 80
+                      ? 'text-[#065F46] dark:text-[#6EE7B7]'
+                      : 'text-[#78350F] dark:text-[#FDE68A]'
                   }
                 />
                 <div>
@@ -284,19 +287,19 @@ export const Customer360View: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Metrics of Account */}
-            <div className="grid grid-cols-3 gap-4 text-sm bg-[var(--paper)] p-4 rounded-xl border border-[var(--line)]">
-              <div>
+            {/* Quick Metrics of Account (.ledger-strip) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] text-sm ledger-strip rounded-md overflow-hidden tabular-nums">
+              <div className="p-4">
                 <span className="text-xs text-[var(--muted)] block font-medium">Equipo</span>
                 <strong className="text-[var(--ink)] text-sm">
                   {pluralize(selectedAccount.employeeCount, 'persona')}
                 </strong>
               </div>
-              <div>
+              <div className="p-4">
                 <span className="text-xs text-[var(--muted)] block font-medium">Facturación anual est.</span>
-                <strong className="text-[var(--ink)] text-sm">{formatCurrency(selectedAccount.annualRevenue)}</strong>
+                <strong className="text-[var(--ink)] text-sm font-display">{formatCurrency(selectedAccount.annualRevenue)}</strong>
               </div>
-              <div>
+              <div className="p-4">
                 <span className="text-xs text-[var(--muted)] block font-medium">Vendedor a cargo</span>
                 <strong className="text-[var(--ink)] text-sm">
                   {users.find((u) => u.id === selectedAccount.assignedRepId)?.name || 'Sin asignar'}
@@ -320,7 +323,7 @@ export const Customer360View: React.FC = () => {
 
               <div className="flex flex-col gap-3">
                 {accountContacts.length === 0 ? (
-                  <div className="p-5 border border-dashed border-[var(--line)] text-center text-sm text-[var(--muted)] rounded-xl">
+                  <div className="p-5 border border-dashed border-[var(--line)] text-center text-sm text-[var(--muted)] rounded-md">
                     No hay contactos anotados todavía para esta empresa.
                   </div>
                 ) : (
@@ -332,13 +335,7 @@ export const Customer360View: React.FC = () => {
                     return (
                       <div
                         key={contact.id}
-                        className={`p-4 rounded-xl border transition text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                          isBlocker
-                            ? 'bg-rose-500/5 border-rose-500/30'
-                            : isChampion
-                            ? 'bg-emerald-500/5 border-emerald-500/30'
-                            : 'bg-[var(--paper)] border-[var(--line)]'
-                        }`}
+                        className="p-4 rounded-md border border-[var(--line)] bg-[var(--paper)] transition text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="flex items-start gap-3.5">
                           <div
@@ -346,10 +343,10 @@ export const Customer360View: React.FC = () => {
                               isDecisionMaker
                                 ? 'bg-[var(--blue)] text-white'
                                 : isChampion
-                                ? 'bg-emerald-600 text-white'
+                                ? 'bg-[#065F46] text-white'
                                 : isBlocker
-                                ? 'bg-rose-600 text-white'
-                                : 'bg-[var(--subtle)] text-[var(--ink)]'
+                                ? 'bg-[#991B1B] text-white'
+                                : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
                             }`}
                           >
                             {contact.name.charAt(0)}
@@ -359,14 +356,14 @@ export const Customer360View: React.FC = () => {
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-semibold text-[var(--ink)]">{contact.name}</span>
                               <span
-                                className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                                className={`text-xs px-2 py-0.5 rounded font-medium ${
                                   isDecisionMaker
-                                    ? 'bg-[var(--blue)]/15 text-[var(--blue)]'
+                                    ? 'bg-[var(--blue)]/10 text-[var(--blue)] font-semibold'
                                     : isChampion
-                                    ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-400'
+                                    ? 'badge-emerald'
                                     : isBlocker
-                                    ? 'bg-rose-600/15 text-rose-700 dark:text-rose-400'
-                                    : 'bg-[var(--subtle)] text-[var(--muted)]'
+                                    ? 'badge-rose'
+                                    : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
                                 }`}
                               >
                                 {formatDecisionRole(contact.decisionRole)}
@@ -374,7 +371,7 @@ export const Customer360View: React.FC = () => {
                             </div>
                             <div className="text-xs text-[var(--muted)] mt-0.5">{contact.role}</div>
                             {contact.notes && (
-                              <div className="text-xs text-[var(--muted)] mt-1.5 bg-[var(--card)] p-2 rounded-lg border border-[var(--line)]">
+                              <div className="text-xs text-[var(--muted)] mt-1.5 bg-[var(--card)] p-2 rounded border border-[var(--line)] max-w-[68ch]">
                                 "{contact.notes}"
                               </div>
                             )}
@@ -390,7 +387,7 @@ export const Customer360View: React.FC = () => {
                                 target="_blank"
                                 rel="noreferrer"
                                 aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
-                                className="group/wa p-2 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 hover:bg-[#15803d] dark:hover:bg-[#16a34a] hover:text-white hover:border-transparent active:scale-95 transition-all duration-150 touch-manipulation hover:shadow-[0_2px_8px_var(--whatsapp-glow)]"
+                                className="group/wa p-2 rounded btn-whatsapp transition-all duration-150 touch-manipulation"
                               >
                                 <MessageCircle
                                   size={16}
@@ -405,7 +402,7 @@ export const Customer360View: React.FC = () => {
                               <a
                                 href={`mailto:${contact.email}`}
                                 aria-label={`Enviar correo a ${contact.name}`}
-                                className="group/mail p-2 rounded-lg bg-[var(--subtle)] text-[var(--muted)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation"
+                                className="group/mail p-2 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation"
                               >
                                 <Mail
                                   size={16}
@@ -428,11 +425,11 @@ export const Customer360View: React.FC = () => {
               <h3 className="text-sm font-semibold text-[var(--ink)] mb-3">
                 Negocios con esta empresa ({pluralize(accountDeals.length, 'negocio')})
               </h3>
-              <div className="flex flex-col gap-2.5 text-sm">
+              <div className="flex flex-col gap-2.5 text-sm tabular-nums">
                 {accountDeals.map((deal) => (
                   <div
                     key={deal.id}
-                    className="p-3.5 bg-[var(--paper)] border border-[var(--line)] rounded-xl flex items-center justify-between"
+                    className="p-3.5 bg-[var(--paper)] border border-[var(--line)] rounded-md flex items-center justify-between"
                   >
                     <div>
                       <div className="font-semibold text-[var(--ink)]">{deal.title}</div>
@@ -441,7 +438,7 @@ export const Customer360View: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-[var(--ink)]">
+                      <div className="font-display font-bold text-[var(--ink)]">
                         {formatCurrency(deal.value, deal.currency || 'USD')}
                       </div>
                       <div className="text-xs text-[var(--blue)] font-semibold mt-0.5">

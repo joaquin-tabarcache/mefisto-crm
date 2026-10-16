@@ -187,12 +187,14 @@ export const PipelineView: React.FC = () => {
     }
 
     if (targetStage.winProbability === 1.0) {
-      confetti({
-        particleCount: 90,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#2323FF', '#10B981', '#F59E0B', '#3B82F6'],
-      });
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        confetti({
+          particleCount: 55,
+          spread: 60,
+          origin: { y: 0.65 },
+          colors: ['#1D2CE0', '#059669', '#D97706'],
+        });
+      }
       toast.success('¡Felicitaciones! Negocio ganado', {
         description: `${deal.title} (${formatCurrency(deal.value, deal.currency || 'USD')})`,
       });
@@ -272,82 +274,84 @@ export const PipelineView: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col p-4 lg:p-8 max-w-full mx-auto w-full">
-      {/* Top Bar: Headline & Quick Stats */}
+      {/* Top Bar: Headline & Libro Mayor Comercial (Signature focal piece) */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[var(--line)] max-w-7xl mx-auto w-full">
         <div>
           <h1 className="text-2xl lg:text-3xl font-semibold text-[var(--ink)] tracking-tight">
             {ES_AR.pipeline.title}
           </h1>
-          <p className="text-sm text-[var(--muted)] mt-1">
+          <p className="text-sm text-[var(--muted)] mt-1 max-w-[68ch]">
             {ES_AR.pipeline.subtitle}
           </p>
         </div>
 
-        {/* Aggregate Pipeline Badges + Reference Exchange Rate */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Reference Exchange Rate ARS/USD */}
-          <div className="bg-[var(--card)] border border-[var(--line)] px-3.5 py-2 rounded-lg flex flex-col justify-center shadow-xs">
-            <span className="text-[11px] text-[var(--muted)] font-medium flex items-center gap-1">
-              <DollarSign size={11} className="text-emerald-600 dark:text-emerald-400" />
-              {ES_AR.pipeline.exchangeRateLabel} (USD/ARS)
-            </span>
-            {isEditingRate ? (
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <input
-                  type="number"
-                  value={rateDraft}
-                  onChange={(e) => setRateDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSaveExchangeRate();
-                    if (e.key === 'Escape') setIsEditingRate(false);
-                  }}
-                  onBlur={handleSaveExchangeRate}
-                  aria-label="Tipo de cambio USD a ARS"
-                  className="w-20 bg-[var(--paper)] border border-[var(--blue)] rounded px-1.5 py-0.5 text-xs font-bold text-[var(--ink)] focus:outline-none"
-                />
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setRateDraft(String(exchangeRate));
-                  setIsEditingRate(true);
-                }}
-                title="Clic para editar el tipo de cambio de referencia"
-                className="text-left font-display text-base font-bold text-[var(--ink)] hover:text-[var(--blue)] transition cursor-pointer"
-              >
-                {formatCurrency(exchangeRate, 'ARS')}
-              </button>
-            )}
-          </div>
-
-          <div className="bg-[var(--card)] border border-[var(--line)] px-4 py-2.5 rounded-lg flex flex-col shadow-xs">
-            <span className="text-xs text-[var(--muted)] font-medium">
-              {ES_AR.pipeline.activePipeline} ({pluralize(activeDeals.length, 'negocio')})
-            </span>
-            <span className="font-display text-xl font-bold text-[var(--ink)]">
-              {formatCurrency(totalPipeline, 'USD')}
-            </span>
-          </div>
-
-          <ActionTooltip label={ES_AR.pipeline.weightedForecastTooltip}>
-            <div
-              className="bg-[var(--card)] border border-[var(--blue)]/30 px-4 py-2.5 rounded-lg flex flex-col bg-[var(--blue)]/5 shadow-xs cursor-help"
-              title={ES_AR.pipeline.weightedForecastTooltip}
-            >
-              <span className="text-xs text-[var(--blue)] font-medium flex items-center gap-1">
-                <span>{ES_AR.pipeline.weightedForecast}</span>
-                <HelpCircle size={12} aria-hidden="true" />
+        {/* Cinta de Pulso Comercial (.ledger-strip) + Acción primaria */}
+        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+          <div className="ledger-strip rounded-md overflow-hidden flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] w-full sm:w-auto">
+            {/* Reference Exchange Rate ARS/USD */}
+            <div className="px-4 py-2.5 flex flex-col justify-center">
+              <span className="text-[11px] text-[var(--muted)] font-medium flex items-center gap-1">
+                <DollarSign size={11} className="text-[#065F46] dark:text-[#6EE7B7]" />
+                {ES_AR.pipeline.exchangeRateLabel} (USD/ARS)
               </span>
-              <span className="font-display text-xl font-bold text-[var(--blue)]">
-                {formatCurrency(Math.round(weightedPipeline), 'USD')}
+              {isEditingRate ? (
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <input
+                    type="number"
+                    value={rateDraft}
+                    onChange={(e) => setRateDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSaveExchangeRate();
+                      if (e.key === 'Escape') setIsEditingRate(false);
+                    }}
+                    onBlur={handleSaveExchangeRate}
+                    aria-label="Tipo de cambio USD a ARS"
+                    className="w-20 bg-[var(--paper)] border border-[var(--blue)] rounded px-1.5 py-0.5 text-xs font-bold text-[var(--ink)] tabular-nums focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRateDraft(String(exchangeRate));
+                    setIsEditingRate(true);
+                  }}
+                  title="Clic para editar el tipo de cambio de referencia"
+                  className="text-left font-display text-base font-bold text-[var(--ink)] hover:text-[var(--blue)] transition cursor-pointer tabular-nums"
+                >
+                  {formatCurrency(exchangeRate, 'ARS')}
+                </button>
+              )}
+            </div>
+
+            <div className="px-4 py-2.5 flex flex-col justify-center">
+              <span className="text-xs text-[var(--muted)] font-medium">
+                {ES_AR.pipeline.activePipeline} ({pluralize(activeDeals.length, 'negocio')})
+              </span>
+              <span className="font-display text-xl font-bold text-[var(--ink)] tabular-nums">
+                {formatCurrency(totalPipeline, 'USD')}
               </span>
             </div>
-          </ActionTooltip>
+
+            <ActionTooltip label={ES_AR.pipeline.weightedForecastTooltip}>
+              <div
+                className="px-4 py-2.5 flex flex-col justify-center bg-[var(--blue)]/5 cursor-help"
+                title={ES_AR.pipeline.weightedForecastTooltip}
+              >
+                <span className="text-xs text-[var(--blue)] font-medium flex items-center gap-1">
+                  <span>{ES_AR.pipeline.weightedForecast}</span>
+                  <HelpCircle size={12} aria-hidden="true" />
+                </span>
+                <span className="font-display text-xl font-bold text-[var(--blue)] tabular-nums">
+                  {formatCurrency(Math.round(weightedPipeline), 'USD')}
+                </span>
+              </div>
+            </ActionTooltip>
+          </div>
 
           <button
             onClick={() => setIsNewDealModalOpen(true)}
-            className="flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition active:scale-98 cursor-pointer"
+            className="w-full sm:w-auto justify-center min-h-[44px] flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-md text-sm font-semibold transition active:scale-98 cursor-pointer"
           >
             <Plus size={16} />
             {ES_AR.pipeline.newDeal}
@@ -396,7 +400,7 @@ export const PipelineView: React.FC = () => {
               >
                 <UserAvatar name={u.name} avatar={u.avatar} size="sm" className="w-5 h-5 text-[11px]" />
                 <span>{u.name.split(' ')[0]}</span>
-                <span className="opacity-70 font-semibold">({count})</span>
+                <span className="font-semibold tabular-nums">({count})</span>
               </button>
             );
           })}

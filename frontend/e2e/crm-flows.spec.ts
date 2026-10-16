@@ -41,19 +41,37 @@ test.describe('Mefisto CRM - Flujos Principales y Accesibilidad', () => {
     await expect(page.locator('h1')).toContainText(/Playbooks|Guías/i);
   });
 
-  test('Validación de accesibilidad con Axe', async ({ page }) => {
-    await page.goto('/ventas');
-    await page.waitForSelector('nav');
-    await page.waitForTimeout(500);
+  test('Validación de accesibilidad WCAG AA con Axe (incluyendo contraste claro y oscuro)', async ({ page }) => {
+    const routes = ['/hoy', '/ventas', '/cuentas', '/guias', '/tareas', '/equipo'];
 
-    const accessibilityScanResults = await new AxeBuilder({ page })
-      .disableRules(['color-contrast'])
-      .analyze();
+    for (const route of routes) {
+      await page.goto(route);
+      await page.waitForSelector('nav');
+      await page.waitForTimeout(300);
 
-    const criticalViolations = accessibilityScanResults.violations.filter(
-      (v) => v.impact === 'critical'
-    );
-    expect(criticalViolations).toEqual([]);
+      const lightScan = await new AxeBuilder({ page }).analyze();
+      const lightSevere = lightScan.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(lightSevere, `Violaciones en modo claro en ${route}: ${JSON.stringify(lightSevere.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.html) })))}`).toEqual([]);
+    }
+
+    // Cambiar a modo oscuro y verificar contraste en /ventas y /equipo
+    const themeBtn = page.locator('button[aria-label*="modo"]').filter({ visible: true }).first();
+    await themeBtn.click();
+    await page.waitForTimeout(300);
+
+    for (const route of ['/ventas', '/equipo', '/hoy']) {
+      await page.goto(route);
+      await page.waitForSelector('nav');
+      await page.waitForTimeout(300);
+
+      const darkScan = await new AxeBuilder({ page }).analyze();
+      const darkSevere = darkScan.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      );
+      expect(darkSevere, `Violaciones en modo oscuro en ${route}: ${JSON.stringify(darkSevere.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.html) })))}`).toEqual([]);
+    }
   });
 
   test('Modales accesibles: Apertura y cierre con escape', async ({ page }) => {

@@ -38,12 +38,12 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
 
   const handleStageSelect = (stageId: string) => {
     const target = stages.find((s) => s.id === stageId);
-    if (target?.winProbability === 1.0) {
+    if (target?.winProbability === 1.0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       confetti({
-        particleCount: 110,
-        spread: 75,
-        origin: { y: 0.6 },
-        colors: ['#2323FF', '#10B981', '#F59E0B', '#3B82F6'],
+        particleCount: 55,
+        spread: 60,
+        origin: { y: 0.65 },
+        colors: ['#1D2CE0', '#059669', '#D97706'],
       });
     }
     onMoveStage(deal, stageId);
@@ -62,17 +62,17 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span
-              className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+              className={`text-xs px-2.5 py-0.5 rounded font-medium ${
                 deal.priority === 'high'
-                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400'
+                  ? 'badge-rose'
                   : deal.priority === 'medium'
-                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                  : 'bg-[var(--subtle)] text-[var(--muted)]'
+                  ? 'badge-amber'
+                  : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
               }`}
             >
               Prioridad {deal.priority === 'high' ? 'alta' : deal.priority === 'medium' ? 'media' : 'baja'}
             </span>
-            <span className="text-xs text-[var(--blue)] font-medium bg-[var(--blue)]/10 px-2.5 py-0.5 rounded-full">
+            <span className="text-xs text-[var(--blue)] font-semibold bg-[var(--blue)]/10 px-2.5 py-0.5 rounded">
               {currentStage?.name}
             </span>
           </div>
@@ -84,25 +84,25 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
         <button
           onClick={onClose}
           aria-label="Cerrar ficha"
-          className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150"
+          className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150"
         >
           <X size={20} />
         </button>
       </div>
 
       {/* Financial & Probability Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5 p-4 bg-[var(--paper)] border border-[var(--line)] rounded-xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5 p-4 ledger-strip rounded-md">
         <div>
           <span className="text-xs text-[var(--muted)] block font-medium">Monto del negocio</span>
-          <span className="text-2xl font-bold text-[var(--ink)] mt-0.5 block">
+          <span className="font-display text-2xl font-bold text-[var(--ink)] mt-0.5 block tabular-nums">
             {formatCurrency(deal.value, deal.currency || 'USD')}
           </span>
         </div>
 
         <div>
           <span className="text-xs text-[var(--muted)] block font-medium">Chance de cierre</span>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-2xl font-bold text-[var(--blue)]">
+          <div className="flex items-center gap-2 mt-0.5 tabular-nums">
+            <span className="font-display text-2xl font-bold text-[var(--blue)]">
               {deal.calculatedProbability}%
             </span>
             <span className="text-xs text-[var(--muted)]">
@@ -113,11 +113,11 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
 
         <div>
           <span className="text-xs text-[var(--muted)] block font-medium">Tiempo en esta etapa</span>
-          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-base font-semibold text-[var(--ink)]">
+          <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-base font-semibold text-[var(--ink)] tabular-nums">
             <Clock size={16} className="text-[var(--muted)]" />
             <span>{pluralize(deal.daysInStage, 'día')}</span>
             {currentStage?.slaDays && deal.daysInStage > currentStage.slaDays ? (
-              <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-xs px-2 py-0.5 rounded badge-amber">
                 {ES_AR.pipeline.stalledBadge}
               </span>
             ) : null}

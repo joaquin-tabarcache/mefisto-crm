@@ -160,11 +160,11 @@ export const TasksView: React.FC = () => {
                       {task.title}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-[var(--muted)] mt-2">
+                    <div className="flex items-center gap-3 text-xs text-[var(--muted)] mt-2 tabular-nums">
                       <span
                         className={`flex items-center gap-1.5 ${
                           !task.completed && dueInfo.isOverdue
-                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                            ? 'text-[#991B1B] dark:text-[#FCA5A5] font-semibold'
                             : ''
                         }`}
                       >
@@ -175,12 +175,12 @@ export const TasksView: React.FC = () => {
                   </div>
 
                   <span
-                    className={`text-xs px-2.5 py-0.5 rounded-full font-medium shrink-0 ${
+                    className={`text-xs px-2.5 py-0.5 rounded font-medium shrink-0 ${
                       task.priority === 'urgent'
-                        ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400'
+                        ? 'badge-rose'
                         : task.priority === 'high'
-                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                        : 'bg-[var(--subtle)] text-[var(--muted)]'
+                        ? 'badge-amber'
+                        : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
                     }`}
                   >
                     {task.priority === 'urgent' ? 'Urgente' : task.priority === 'high' ? 'Alta' : 'Normal'}
@@ -210,7 +210,7 @@ export const TasksView: React.FC = () => {
                   case 'email':
                     return <Mail size={14} className={accent} aria-hidden="true" />;
                   case 'whatsapp':
-                    return <MessageCircle size={14} className="text-[#15803d] dark:text-[#16a34a]" aria-hidden="true" />;
+                    return <MessageCircle size={14} className="text-[#065F46] dark:text-[#6EE7B7]" aria-hidden="true" />;
                   case 'meeting':
                     return <Users size={14} className={accent} aria-hidden="true" />;
                   default:
@@ -221,11 +221,11 @@ export const TasksView: React.FC = () => {
               return (
                 <div
                   key={interaction.id}
-                  className="p-4 bg-[var(--card)] border border-[var(--line)] rounded-xl text-sm shadow-xs"
+                  className="p-4 bg-[var(--card)] border border-[var(--line)] rounded-md text-sm"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 rounded-lg bg-[var(--paper)] border border-[var(--line)]">
+                      <div className="p-1.5 rounded bg-[var(--paper)] border border-[var(--line)]">
                         {getIcon()}
                       </div>
                       <span className="font-semibold text-sm text-[var(--ink)]">
@@ -233,12 +233,12 @@ export const TasksView: React.FC = () => {
                       </span>
                     </div>
 
-                    <span className="text-xs text-[var(--muted)]">
+                    <span className="text-xs text-[var(--muted)] tabular-nums">
                       {new Date(interaction.createdAt).toLocaleDateString('es-AR')}
                     </span>
                   </div>
 
-                  <p className="text-xs text-[var(--ink)] mt-2.5 leading-relaxed whitespace-pre-line bg-[var(--paper)] p-3 rounded-lg border border-[var(--line)]/50">
+                  <p className="text-xs text-[var(--ink)] mt-2.5 leading-relaxed whitespace-pre-line bg-[var(--paper)] p-3 rounded border border-[var(--line)]/50 max-w-[68ch]">
                     {interaction.content}
                   </p>
 

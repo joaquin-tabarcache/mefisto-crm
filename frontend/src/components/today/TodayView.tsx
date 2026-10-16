@@ -7,10 +7,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   TrendingUp,
-  ArrowRight,
   MessageCircle,
   Clock,
-  Sparkles,
 } from 'lucide-react';
 
 export const TodayView: React.FC = () => {
@@ -50,36 +48,34 @@ export const TodayView: React.FC = () => {
         {/* Welcome greeting */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--blue)]">
-              <Sparkles size={14} />
-              <span>Tu jornada comercial</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold font-display text-[var(--ink)] mt-1">
+            <span className="text-xs font-medium text-[var(--muted)]">
+              Resumen de tu jornada comercial
+            </span>
+            <h1 className="text-2xl md:text-3xl font-bold font-display text-[var(--ink)] mt-0.5">
               ¡Hola, {activeUser?.name || 'equipo'}!
             </h1>
-            <p className="text-sm text-[var(--muted)] mt-0.5">
-              Acá tenés tus prioridades de hoy en {activeTenant?.name || 'la empresa'}.
+            <p className="text-sm text-[var(--muted)] mt-0.5 max-w-[68ch]">
+              Prioridades del día para {activeTenant?.name || 'la empresa'}.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate('/ventas')}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[var(--blue)] hover:bg-[var(--blue)]/90 text-white font-medium text-sm transition shadow-xs"
+              className="min-h-[42px] flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white font-semibold text-sm transition cursor-pointer"
             >
               <TrendingUp size={16} />
-              <span>Ver embudo de ventas</span>
-              <ArrowRight size={14} />
+              <span>Ir al embudo de ventas</span>
             </button>
           </div>
         </div>
 
-        {/* Quick KPI cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--card)] shadow-xs">
+        {/* Cinta de Pulso Comercial (.ledger-strip) */}
+        <div className="ledger-strip rounded-md overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] tabular-nums">
+          <div className="p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Objetivo del mes</span>
-              <TrendingUp size={16} className="text-[var(--blue)]" />
+              <TrendingUp size={15} className="text-[var(--blue)]" />
             </div>
             <div className="mt-2 text-2xl font-bold font-display text-[var(--ink)]">
               {formatCurrency(forecast.totalTeamQuota)}
@@ -89,12 +85,12 @@ export const TodayView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--card)] shadow-xs">
+          <div className="p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Venta estimada</span>
-              <Clock size={16} className="text-emerald-600" />
+              <Clock size={15} className="text-[#065F46] dark:text-[#6EE7B7]" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-display text-[var(--ink)]">
+            <div className="mt-2 text-2xl font-bold font-display text-[var(--blue)]">
               {formatCurrency(forecast.weightedForecast)}
             </div>
             <p className="text-xs text-[var(--muted)] mt-1">
@@ -102,10 +98,10 @@ export const TodayView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--card)] shadow-xs">
+          <div className="p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Tareas para hoy</span>
-              <Calendar size={16} className="text-amber-600" />
+              <Calendar size={15} className="text-[#78350F] dark:text-[#FDE68A]" />
             </div>
             <div className="mt-2 text-2xl font-bold font-display text-[var(--ink)]">
               {urgentOrOverdueTasks.length}
@@ -115,16 +111,16 @@ export const TodayView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--card)] shadow-xs">
+          <div className="p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Negocios frenados</span>
-              <AlertTriangle size={16} className="text-rose-600" />
+              <AlertTriangle size={15} className="text-[#991B1B] dark:text-[#FCA5A5]" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-display text-rose-600">
+            <div className="mt-2 text-2xl font-bold font-display text-[#991B1B] dark:text-[#FCA5A5]">
               {stalledDeals.length}
             </div>
             <p className="text-xs text-[var(--muted)] mt-1">
-              Requieren atención para no perder la venta
+              Requieren contacto hoy
             </p>
           </div>
         </div>
@@ -132,7 +128,7 @@ export const TodayView: React.FC = () => {
         {/* Action sections: Urgent Tasks & Stalled Deals */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Priority Tasks */}
-          <div className="border border-[var(--line)] rounded-xl bg-[var(--card)] p-5 shadow-xs flex flex-col">
+          <div className="border border-[var(--line)] rounded-md bg-[var(--card)] p-5 flex flex-col">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <CheckCircle2 size={18} className="text-[var(--blue)]" />
@@ -142,17 +138,16 @@ export const TodayView: React.FC = () => {
               </div>
               <button
                 onClick={() => navigate('/tareas')}
-                className="text-xs font-semibold text-[var(--blue)] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-[var(--blue)] hover:underline cursor-pointer"
               >
-                <span>Ver todas</span>
-                <ArrowRight size={12} />
+                Ver todas las tareas
               </button>
             </div>
 
             {urgentOrOverdueTasks.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border border-dashed border-[var(--line)] rounded-lg">
-                <CheckCircle2 size={32} className="text-emerald-500 mb-2" />
-                <p className="text-sm font-semibold text-[var(--ink)]">¡Estás al día!</p>
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border border-dashed border-[var(--line)] rounded-md">
+                <CheckCircle2 size={28} className="text-[#065F46] dark:text-[#6EE7B7] mb-2" />
+                <p className="text-sm font-semibold text-[var(--ink)]">Estás al día</p>
                 <p className="text-xs text-[var(--muted)] mt-0.5">
                   No tenés tareas pendientes urgentes para hoy.
                 </p>
@@ -162,27 +157,28 @@ export const TodayView: React.FC = () => {
                 {urgentOrOverdueTasks.slice(0, 5).map((task) => (
                   <div
                     key={task.id}
-                    className="flex items-center justify-between p-3 rounded-lg border border-[var(--line)] hover:border-[var(--blue)]/40 hover:bg-[var(--subtle)] transition gap-3"
+                    className="flex items-center justify-between p-3 rounded border border-[var(--line)] hover:border-[var(--blue)]/50 hover:bg-[var(--subtle)] transition gap-3"
                   >
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => void toggleTask(task.id)}
-                        className="w-5 h-5 rounded border border-[var(--line)] hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950 flex items-center justify-center transition shrink-0"
+                        aria-label={`Marcar tarea "${task.title}" como cumplida`}
+                        className="w-6 h-6 rounded border border-[var(--line)] hover:border-[#059669] flex items-center justify-center transition shrink-0 cursor-pointer"
                         title="Marcar como cumplida"
                       >
-                        <CheckCircle2 size={14} className="text-transparent hover:text-emerald-600" />
+                        <CheckCircle2 size={14} className="text-transparent hover:text-[#059669]" />
                       </button>
                       <div>
                         <p className="text-sm font-medium text-[var(--ink)] line-clamp-1">
                           {task.title}
                         </p>
-                        <p className="text-xs text-[var(--muted)]">
-                          Vencimiento: {task.dueDate}
+                        <p className="text-xs text-[var(--muted)] tabular-nums">
+                          Vence: {task.dueDate}
                         </p>
                       </div>
                     </div>
                     {task.priority === 'urgent' && (
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-600">
+                      <span className="text-xs px-2 py-0.5 rounded badge-rose">
                         Urgente
                       </span>
                     )}
@@ -193,26 +189,25 @@ export const TodayView: React.FC = () => {
           </div>
 
           {/* Stalled Deals */}
-          <div className="border border-[var(--line)] rounded-xl bg-[var(--card)] p-5 shadow-xs flex flex-col">
+          <div className="border border-[var(--line)] rounded-md bg-[var(--card)] p-5 flex flex-col">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <AlertTriangle size={18} className="text-rose-600" />
+                <AlertTriangle size={18} className="text-[#78350F] dark:text-[#FDE68A]" />
                 <h2 className="text-base font-bold font-display text-[var(--ink)]">
                   Negocios frenados que requieren contacto
                 </h2>
               </div>
               <button
                 onClick={() => navigate('/ventas')}
-                className="text-xs font-semibold text-[var(--blue)] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-[var(--blue)] hover:underline cursor-pointer"
               >
-                <span>Ver embudo</span>
-                <ArrowRight size={12} />
+                Abrir embudo
               </button>
             </div>
 
             {stalledDeals.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border border-dashed border-[var(--line)] rounded-lg">
-                <Sparkles size={32} className="text-[var(--blue)] mb-2" />
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border border-dashed border-[var(--line)] rounded-md">
+                <CheckCircle2 size={28} className="text-[var(--blue)] mb-2" />
                 <p className="text-sm font-semibold text-[var(--ink)]">Ningún negocio frenado</p>
                 <p className="text-xs text-[var(--muted)] mt-0.5">
                   El ritmo de tus ventas está dentro de los tiempos esperados.
@@ -228,30 +223,31 @@ export const TodayView: React.FC = () => {
                   return (
                     <div
                       key={deal.id}
-                      className="flex items-center justify-between p-3 rounded-lg border border-rose-500/30 bg-rose-50/20 dark:bg-rose-950/10 hover:border-rose-500 transition gap-3"
+                      className="flex items-center justify-between p-3 rounded border border-[var(--line)] hover:border-[#D97706] transition gap-3"
                     >
                       <div>
                         <p className="text-sm font-semibold text-[var(--ink)] line-clamp-1">
                           {deal.title}
                         </p>
-                        <p className="text-xs text-[var(--muted)]">
-                          {acc?.name || 'Cliente'} • Etapa: {stage?.name} • Lleva {deal.daysInStage} días (máx: {stage?.slaDays})
+                        <p className="text-xs text-[var(--muted)] tabular-nums">
+                          {acc?.name || 'Cliente'} • {stage?.name} • {deal.daysInStage} días (máx: {stage?.slaDays})
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
                         {dealContact?.phone && (
                           <a
                             href={`https://wa.me/${dealContact.phone.replace(/[^0-9]/g, '')}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1.5 rounded-md bg-[#15803d] hover:bg-[#16a34a] text-white transition"
+                            aria-label={`Enviar WhatsApp a ${dealContact.name}`}
+                            className="p-2 rounded btn-whatsapp transition"
                             title={`Mandar WhatsApp a ${dealContact.name}`}
                           >
                             <MessageCircle size={15} />
                           </a>
                         )}
-                        <span className="text-xs font-bold text-[var(--ink)]">
+                        <span className="font-display text-sm font-bold text-[var(--ink)]">
                           {formatCurrency(deal.value)}
                         </span>
                       </div>

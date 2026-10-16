@@ -78,23 +78,23 @@ export const DealCard: React.FC<DealCardProps> = ({
     switch (deal.priority) {
       case 'high':
         return (
-          <span className="text-xs font-medium text-rose-700 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+          <span className="text-xs px-2 py-0.5 rounded flex items-center gap-1.5 badge-rose">
+            <span className="w-1.5 h-1.5 rounded-full bg-current" />
             Alta
           </span>
         );
       case 'medium':
         return (
-          <span className="text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+          <span className="text-xs px-2 py-0.5 rounded flex items-center gap-1.5 badge-amber">
+            <span className="w-1.5 h-1.5 rounded-full bg-current" />
             Media
           </span>
         );
       case 'low':
       default:
         return (
-          <span className="text-xs font-medium text-[var(--muted)] bg-[var(--subtle)] px-2 py-0.5 rounded-full flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+          <span className="text-xs font-medium text-[var(--ink)] bg-[var(--subtle)] border border-[var(--line)] px-2 py-0.5 rounded flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--muted)]" />
             Baja
           </span>
         );
@@ -102,9 +102,9 @@ export const DealCard: React.FC<DealCardProps> = ({
   };
 
   const getProbabilityTheme = (prob: number) => {
-    if (prob >= 75) return { text: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500' };
+    if (prob >= 75) return { text: 'text-[#065F46] dark:text-[#6EE7B7]', bg: 'bg-[#059669]' };
     if (prob >= 40) return { text: 'text-[var(--blue)]', bg: 'bg-[var(--blue)]' };
-    return { text: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500' };
+    return { text: 'text-[#78350F] dark:text-[#FDE68A]', bg: 'bg-[#D97706]' };
   };
 
   const probTheme = getProbabilityTheme(deal.calculatedProbability);
@@ -121,7 +121,7 @@ export const DealCard: React.FC<DealCardProps> = ({
     <div
       ref={handleRef}
       draggable={!isOverlay}
-      {...(!isOverlay ? attributes : {})}
+      aria-describedby={!isOverlay ? attributes['aria-describedby'] : undefined}
       {...(!isOverlay ? listeners : {})}
       onDragStart={(e) => {
         // If triggered by a real mouse pointer in the browser, cancel native HTML5 drag ghost
@@ -145,14 +145,14 @@ export const DealCard: React.FC<DealCardProps> = ({
       }}
       className={`group relative bg-[var(--card)] border rounded-lg p-4 select-none ${
         isOverlay
-          ? 'cursor-grabbing border-[var(--blue)] ring-2 ring-[var(--blue)]/50 shadow-2xl rotate-[1.5deg] scale-[1.02] z-50 w-[308px]'
+          ? 'cursor-grabbing border-[var(--blue)] ring-2 ring-[var(--blue)]/50 shadow-2xl rotate-[1deg] scale-[1.01] z-50 w-[308px]'
           : isDragging
           ? 'opacity-30 border-2 border-dashed border-[var(--blue)] bg-[var(--blue)]/5 cursor-grabbing'
           : isHovered
-          ? 'cursor-grab border-[var(--blue)]/50 shadow-sm -translate-y-0.5 transition-all duration-150'
+          ? 'cursor-grab border-[var(--blue)] shadow-xs transition-colors duration-150'
           : isStalled
-          ? 'cursor-grab border-amber-500/60 bg-amber-500/5 transition-colors duration-150'
-          : 'cursor-grab border-[var(--line)] shadow-xs transition-colors duration-150'
+          ? 'cursor-grab border-[#F59E0B] bg-[var(--card)] transition-colors duration-150'
+          : 'cursor-grab border-[var(--line)] transition-colors duration-150'
       }`}
     >
       {/* Top Meta: Priority & SLA Alert */}
@@ -160,7 +160,7 @@ export const DealCard: React.FC<DealCardProps> = ({
         <div className="flex items-center gap-1.5">
           {getPriorityBadge()}
           {deal.tags && deal.tags.length > 0 && (
-            <span className="text-xs text-[var(--muted)] bg-[var(--subtle)] px-2 py-0.5 rounded-full truncate max-w-[120px]">
+            <span className="text-xs font-medium text-[var(--muted)] bg-[var(--subtle)] border border-[var(--line)] px-2 py-0.5 rounded truncate max-w-[120px]">
               {deal.tags[0]}
             </span>
           )}
@@ -168,10 +168,10 @@ export const DealCard: React.FC<DealCardProps> = ({
 
         {/* SLA Status */}
         <div
-          className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${
+          className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded font-medium tabular-nums ${
             isStalled
-              ? 'text-amber-800 dark:text-amber-300 bg-amber-500/20 font-semibold'
-              : 'text-[var(--muted)] bg-[var(--subtle)]'
+              ? 'badge-amber'
+              : 'text-[var(--muted)] bg-[var(--subtle)] border border-[var(--line)]'
           }`}
           title={
             isStalled
@@ -179,7 +179,7 @@ export const DealCard: React.FC<DealCardProps> = ({
               : `${pluralize(deal.daysInStage, 'día')} en esta etapa`
           }
         >
-          {isStalled ? <AlertTriangle size={12} className="text-amber-600 dark:text-amber-400" /> : <Clock size={12} />}
+          {isStalled ? <AlertTriangle size={12} className="shrink-0" /> : <Clock size={12} className="shrink-0" />}
           <span>{deal.daysInStage}d</span>
         </div>
       </div>
@@ -207,14 +207,14 @@ export const DealCard: React.FC<DealCardProps> = ({
       <div className="mt-3.5 pt-3 border-t border-[var(--line)] flex items-baseline justify-between">
         <div>
           <span className="text-[11px] text-[var(--muted)] block font-medium">Monto</span>
-          <span className="text-base lg:text-lg font-bold text-[var(--ink)] tracking-tight">
+          <span className="font-display text-lg font-bold text-[var(--ink)] tracking-tight tabular-nums">
             {formatCurrency(deal.value, deal.currency || 'USD')}
           </span>
         </div>
 
         <div className="text-right">
           <span className="text-[11px] text-[var(--muted)] block font-medium">Chance de cierre</span>
-          <div className="flex items-center gap-1 justify-end font-semibold text-xs">
+          <div className="flex items-center gap-1 justify-end font-semibold text-xs tabular-nums">
             <TrendingUp size={13} className={probTheme.text} />
             <span className={probTheme.text}>{deal.calculatedProbability}%</span>
           </div>
@@ -309,11 +309,17 @@ export const DealCard: React.FC<DealCardProps> = ({
               </DropdownMenu>
             )}
 
-            <GripVertical
-              size={14}
-              aria-hidden="true"
-              className="text-[var(--muted)] opacity-50 transition-opacity duration-150 group-hover:opacity-100"
-            />
+            <button
+              type="button"
+              {...(!isOverlay ? attributes : {})}
+              {...(!isOverlay ? listeners : {})}
+              onClick={(e) => e.stopPropagation()}
+              title="Arrastrar o mover con teclado"
+              aria-label={`Arrastrar negocio ${deal.title}`}
+              className="p-1 rounded text-[var(--muted)] opacity-60 hover:opacity-100 hover:bg-[var(--subtle)] transition-opacity duration-150 cursor-grab"
+            >
+              <GripVertical size={14} aria-hidden="true" />
+            </button>
           </div>
         )}
       </div>

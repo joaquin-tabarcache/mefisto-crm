@@ -40,7 +40,7 @@ export const CapacityManagerView: React.FC = () => {
         <h1 className="text-2xl lg:text-3xl font-semibold text-[var(--ink)] tracking-tight">
           {ES_AR.capacity.title}
         </h1>
-        <p className="text-sm text-[var(--muted)] mt-1">
+        <p className="text-sm text-[var(--muted)] mt-1 max-w-[68ch]">
           {ES_AR.capacity.subtitle}
         </p>
       </div>
@@ -48,24 +48,24 @@ export const CapacityManagerView: React.FC = () => {
       {/* 5 Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 py-6 border-b border-[var(--line)]">
         {/* Card 1: Pipeline Coverage */}
-        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl shadow-xs flex flex-col justify-between">
+        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 text-sm text-[var(--muted)]">
             <span className="font-medium leading-snug">{ES_AR.capacity.coverage}</span>
             <Target size={18} className="text-[var(--blue)] shrink-0" />
           </div>
           <div className="my-3">
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-2 tabular-nums">
               <span className="font-display text-2xl font-bold text-[var(--ink)]">
                 {forecastSummary.coverageRatio}x
               </span>
-              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+              <span className="text-xs px-1.5 py-0.5 rounded badge-emerald">
                 Ideal: 3.5x
               </span>
             </div>
             <div className="w-full bg-[var(--subtle)] h-2 rounded-full mt-3 overflow-hidden">
               <div
                 className={`h-full rounded-full ${
-                  forecastSummary.coverageRatio >= 3.0 ? 'bg-emerald-500' : 'bg-amber-500'
+                  forecastSummary.coverageRatio >= 3.0 ? 'bg-[#059669]' : 'bg-[#D97706]'
                 }`}
                 style={{ width: `${Math.min(100, (forecastSummary.coverageRatio / 4) * 100)}%` }}
               />
@@ -81,7 +81,7 @@ export const CapacityManagerView: React.FC = () => {
         {/* Card 2: Weighted Forecast */}
         <ActionTooltip label={ES_AR.capacity.weightedForecastTooltip}>
           <div
-            className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl shadow-xs flex flex-col justify-between cursor-help"
+            className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl flex flex-col justify-between cursor-help"
             title={ES_AR.capacity.weightedForecastTooltip}
           >
             <div className="flex items-center justify-between text-sm text-[var(--muted)]">
@@ -92,13 +92,13 @@ export const CapacityManagerView: React.FC = () => {
               <TrendingUp size={18} className="text-[var(--blue)]" />
             </div>
             <div className="my-3">
-              <span className="font-display text-2xl font-bold text-[var(--blue)]">
+              <span className="font-display text-2xl font-bold text-[var(--blue)] tabular-nums">
                 {formatCurrency(forecastSummary.weightedForecast)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+            <div className="flex items-center justify-between text-xs text-[var(--muted)] tabular-nums">
               <span>{ES_AR.capacity.quota}: {formatCurrency(forecastSummary.totalTeamQuota)}</span>
-              <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+              <span className="text-[#065F46] dark:text-[#6EE7B7] font-bold">
                 {Math.round((forecastSummary.weightedForecast / (forecastSummary.totalTeamQuota || 1)) * 100)}%
               </span>
             </div>
@@ -106,13 +106,13 @@ export const CapacityManagerView: React.FC = () => {
         </ActionTooltip>
 
         {/* Card 3: Commit Forecast */}
-        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl shadow-xs flex flex-col justify-between">
+        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl flex flex-col justify-between">
           <div className="flex items-center justify-between text-sm text-[var(--muted)]">
             <span className="font-medium">{ES_AR.capacity.commit}</span>
-            <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 size={18} className="text-[#065F46] dark:text-[#6EE7B7]" />
           </div>
           <div className="my-3">
-            <span className="font-display text-2xl font-bold text-[var(--ink)]">
+            <span className="font-display text-2xl font-bold text-[var(--ink)] tabular-nums">
               {formatCurrency(forecastSummary.commitForecast)}
             </span>
           </div>
@@ -122,13 +122,13 @@ export const CapacityManagerView: React.FC = () => {
         </div>
 
         {/* Card 4: Best Case Forecast */}
-        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl shadow-xs flex flex-col justify-between">
+        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl flex flex-col justify-between">
           <div className="flex items-center justify-between text-sm text-[var(--muted)]">
             <span className="font-medium">{ES_AR.capacity.bestCase}</span>
-            <TrendingUp size={18} className="text-indigo-600 dark:text-indigo-400" />
+            <TrendingUp size={18} className="text-[var(--blue)]" />
           </div>
           <div className="my-3">
-            <span className="font-display text-2xl font-bold text-[var(--ink)]">
+            <span className="font-display text-2xl font-bold text-[var(--ink)] tabular-nums">
               {formatCurrency(forecastSummary.bestCaseForecast)}
             </span>
           </div>
@@ -138,20 +138,20 @@ export const CapacityManagerView: React.FC = () => {
         </div>
 
         {/* Card 5: Stalled Deals Alert */}
-        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl shadow-xs flex flex-col justify-between">
+        <div className="bg-[var(--card)] border border-[var(--line)] p-5 rounded-xl flex flex-col justify-between">
           <div className="flex items-center justify-between text-sm text-[var(--muted)]">
             <span className="font-medium">{ES_AR.capacity.stalledDeals}</span>
-            <Flame size={18} className="text-amber-500" />
+            <Flame size={18} className="text-[#78350F] dark:text-[#FDE68A]" />
           </div>
-          <div className="my-3 flex items-baseline gap-2">
-            <span className="font-display text-2xl font-bold text-amber-700 dark:text-amber-400">
+          <div className="my-3 flex items-baseline gap-2 tabular-nums">
+            <span className="font-display text-2xl font-bold text-[#78350F] dark:text-[#FDE68A]">
               {forecastSummary.stalledDealsCount}
             </span>
             <span className="text-xs text-[var(--muted)] font-medium">
               {forecastSummary.stalledDealsCount === 1 ? 'negocio frenado' : 'negocios frenados'}
             </span>
           </div>
-          <span className="text-xs text-amber-800 dark:text-amber-300">
+          <span className="text-xs text-[#78350F] dark:text-[#FDE68A] font-medium">
             {ES_AR.capacity.slaExceeded}.
           </span>
         </div>
@@ -170,22 +170,27 @@ export const CapacityManagerView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" /> {ES_AR.capacity.status.safe} / {ES_AR.capacity.status.optimal} (hasta 79%)
+            <span className="flex items-center gap-1.5 text-[#065F46] dark:text-[#6EE7B7] font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#059669]" /> {ES_AR.capacity.status.safe} / {ES_AR.capacity.status.optimal} (hasta 79%)
             </span>
-            <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-amber-500" /> {ES_AR.capacity.status.warning} (80-99%)
+            <span className="flex items-center gap-1.5 text-[#78350F] dark:text-[#FDE68A] font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#D97706]" /> {ES_AR.capacity.status.warning} (80-99%)
             </span>
-            <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 font-medium">
-              <span className="w-2 h-2 rounded-full bg-rose-500" /> {ES_AR.capacity.status.overloaded} (&ge;100%)
+            <span className="flex items-center gap-1.5 text-[#991B1B] dark:text-[#FCA5A5] font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#E11D48]" /> {ES_AR.capacity.status.overloaded} (&ge;100%)
             </span>
           </div>
         </div>
 
         {/* Table of Reps */}
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+        <div className="bg-[var(--card)] border border-[var(--line)] rounded-md overflow-hidden">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Tabla de capacidad y objetivos por vendedor"
+            className="overflow-x-auto"
+          >
+            <table className="w-full text-left text-sm tabular-nums">
               <thead className="bg-[var(--paper)] border-b border-[var(--line)] text-[var(--muted)] text-xs font-semibold">
                 <tr>
                   <th className="py-3.5 px-5">Vendedor</th>
@@ -229,22 +234,22 @@ export const CapacityManagerView: React.FC = () => {
                       <td className="py-3.5 px-5 min-w-[200px]">
                         <div className="flex items-center justify-between text-xs mb-1.5">
                           <span
-                            className={`font-semibold ${
+                            className={`px-1.5 py-0.5 rounded ${
                               isOver
-                                ? 'text-rose-700 dark:text-rose-400'
+                                ? 'badge-rose'
                                 : isWarn
-                                ? 'text-amber-700 dark:text-amber-400'
-                                : 'text-emerald-700 dark:text-emerald-400'
+                                ? 'badge-amber'
+                                : 'badge-emerald'
                             }`}
                           >
                             {ES_AR.capacity.status[status]}
                           </span>
-                          <span className="font-bold">{capacityUtilizationPercentage}%</span>
+                          <span className="font-bold text-[var(--ink)]">{capacityUtilizationPercentage}%</span>
                         </div>
-                        <div className="w-full bg-[var(--subtle)] h-2.5 rounded-full overflow-hidden">
+                        <div className="w-full bg-[var(--subtle)] h-2 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              isOver ? 'bg-rose-500' : isWarn ? 'bg-amber-500' : 'bg-emerald-500'
+                              isOver ? 'bg-[#E11D48]' : isWarn ? 'bg-[#D97706]' : 'bg-[#059669]'
                             }`}
                             style={{ width: `${Math.min(100, capacityUtilizationPercentage)}%` }}
                           />
@@ -264,7 +269,7 @@ export const CapacityManagerView: React.FC = () => {
                       {/* Quota */}
                       <td className="py-3.5 px-5">
                         <div className="text-[var(--ink)] font-medium">{formatCurrency(user.quotaMonthly)}</div>
-                        <div className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                        <div className="text-xs text-[#065F46] dark:text-[#6EE7B7] font-semibold">
                           Cumplido: {metric.quotaAttainmentPercentage}%
                         </div>
                       </td>
@@ -277,12 +282,12 @@ export const CapacityManagerView: React.FC = () => {
                       {/* Stalled Deals */}
                       <td className="py-3.5 px-5 text-right">
                         {metric.stalledDealsCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-500/15 px-2.5 py-1 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded badge-amber">
                             <AlertTriangle size={13} />{' '}
                             {pluralize(metric.stalledDealsCount, 'frenado', 'frenados')}
                           </span>
                         ) : (
-                          <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Al día</span>
+                          <span className="text-xs px-2 py-0.5 rounded badge-emerald">Al día</span>
                         )}
                       </td>
                     </tr>

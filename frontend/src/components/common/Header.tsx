@@ -37,32 +37,33 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
   if (!activeTenant || !activeUser) return null;
 
   const isDarkMode = theme === 'dark';
+  const isManager = activeUser.role === 'director' || activeUser.role === 'manager';
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[var(--paper)] border-b border-[var(--line)] px-4 lg:px-8 py-3 transition-colors duration-200">
+      <header className="sticky top-0 z-40 bg-[var(--paper)] border-b border-[var(--line)] px-4 lg:px-8 py-2.5 transition-colors duration-150">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-          {/* Brand identity & Demo Mode indicator */}
+          {/* Identidad de marca e indicador de modo local */}
           <div className="flex items-center gap-3.5 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[var(--blue)] text-white font-bold text-lg flex items-center justify-center shadow-xs select-none">
+              <div className="w-8 h-8 rounded bg-[var(--blue)] text-white font-display font-bold text-lg flex items-center justify-center select-none">
                 M
               </div>
               <div className="flex flex-col">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-display text-lg font-bold text-[var(--ink)] leading-none">
-                    Mefisto <span className="text-[var(--blue)]">CRM</span>
+                    Mefisto CRM
                   </span>
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--subtle)] text-[var(--muted)] border border-[var(--line)]"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]"
                     title="Los datos se guardan de forma privada en el almacenamiento IndexedDB de este navegador"
                   >
-                    <HardDrive size={10} className="text-emerald-500" />
+                    <HardDrive size={11} className="text-[#065F46] dark:text-[#6EE7B7] shrink-0" />
                     <span>Modo demo: los datos quedan en este navegador</span>
                   </span>
                 </div>
                 <span className="text-xs text-[var(--muted)] font-normal mt-0.5">
-                  Crecimiento B2B para pymes
+                  Gestión comercial para pymes
                 </span>
               </div>
             </div>
@@ -70,20 +71,28 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
             <div className="md:hidden flex items-center gap-2">
               <button
                 onClick={toggleTheme}
-                title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                className="p-2 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition"
+                title={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
+                aria-label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition"
               >
-                {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
+                {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+              <button
+                onClick={() => setIsBackupOpen(true)}
+                title="Copia de seguridad y datos de ejemplo"
+                aria-label="Copia de seguridad y datos de ejemplo"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition"
+              >
+                <Database size={18} />
               </button>
             </div>
           </div>
 
-          {/* Tenant & User Switcher + Controls */}
+          {/* Selector de Empresa, Rol ("Ver como") y Controles */}
           <div className="flex flex-wrap items-center gap-2 md:gap-3 w-full md:w-auto justify-end">
-            {/* Tenant Selector */}
-            <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-sm shadow-xs">
-              <Building2 size={16} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
+            {/* Selector de Empresa */}
+            <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-sm">
+              <Building2 size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
               <label htmlFor="tenant-select" className="sr-only">
                 Empresa activa
               </label>
@@ -102,8 +111,8 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
               </select>
             </div>
 
-            {/* User & Role Switcher with "Ver como" label */}
-            <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-sm shadow-xs">
+            {/* Selector "Ver como" (Rol / Usuario) */}
+            <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-sm">
               <span className="text-xs text-[var(--muted)] font-medium select-none">Ver como:</span>
               <UserAvatar name={activeUser.name} avatar={activeUser.avatar} size="sm" />
               <label htmlFor="user-select" className="sr-only">
@@ -123,35 +132,35 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
                 ))}
               </select>
               <span
-                className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                  activeUser.role === 'director' || activeUser.role === 'manager'
-                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                    : 'bg-[var(--blue)]/15 text-[var(--blue)]'
+                className={`text-xs px-2 py-0.5 rounded font-semibold ${
+                  isManager ? 'badge-amber' : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
                 }`}
               >
-                {activeUser.role === 'director' || activeUser.role === 'manager' ? 'Gerencia' : 'Ventas'}
+                {isManager ? 'Gerencia' : 'Ventas'}
               </span>
             </div>
 
-            {/* Quick Actions (Theme & Backup / Data) */}
+            {/* Controles de Tema y Respaldo / Datos de ejemplo */}
             <div className="hidden md:flex items-center gap-1.5">
-              <ActionTooltip label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
+              <ActionTooltip label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}>
                 <button
                   onClick={toggleTheme}
-                  aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                  className="p-2 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150 shadow-xs cursor-pointer"
+                  title={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
+                  aria-label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150 cursor-pointer"
                 >
                   {isDarkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
                 </button>
               </ActionTooltip>
 
-              <ActionTooltip label="Copia de seguridad y gestión de datos">
+              <ActionTooltip label="Respaldo JSON y restablecer datos de ejemplo">
                 <button
                   onClick={() => setIsBackupOpen(true)}
-                  aria-label="Copia de seguridad y gestión de datos"
-                  className="p-2 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--subtle)] transition duration-150 shadow-xs cursor-pointer"
+                  title="Datos y respaldo (JSON y datos de ejemplo)"
+                  className="min-h-[40px] px-2.5 flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] transition duration-150 text-xs font-medium cursor-pointer"
                 >
-                  <Database size={16} aria-hidden="true" />
+                  <Database size={15} aria-hidden="true" className="text-[var(--blue)]" />
+                  <span>Datos y respaldo</span>
                 </button>
               </ActionTooltip>
             </div>
@@ -159,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
         </div>
       </header>
 
-      {/* Backup Modal */}
+      {/* Modal de Respaldo y Restablecimiento */}
       <BackupModal isOpen={isBackupOpen} onClose={() => setIsBackupOpen(false)} />
     </>
   );

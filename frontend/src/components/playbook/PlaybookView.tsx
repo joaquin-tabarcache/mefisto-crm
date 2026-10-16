@@ -323,16 +323,16 @@ export const PlaybookView: React.FC = () => {
                   </div>
 
                   {isSelected && (
-                    <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-col gap-3.5">
+                    <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-col gap-3.5 max-w-[68ch]">
                       <div>
-                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 block mb-1">
+                        <span className="text-xs font-semibold text-[#065F46] dark:text-[#6EE7B7] block mb-1">
                           Cómo encararlo:
                         </span>
                         <p className="text-xs text-[var(--ink)] leading-relaxed">{pb.counterStrategy}</p>
                       </div>
 
                       {/* Script Box */}
-                      <div className="bg-[var(--paper)] p-4 rounded-xl border border-[var(--blue)]/30">
+                      <div className="bg-[var(--paper)] p-4 rounded-md border border-[var(--blue)]/30">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-xs font-semibold text-[var(--blue)] flex items-center gap-1.5">
                             <Lightbulb size={14} /> Qué decir paso a paso:
@@ -346,7 +346,7 @@ export const PlaybookView: React.FC = () => {
                           >
                             {copiedPlaybookId === pb.id ? (
                               <>
-                                <Check size={14} className="text-emerald-500" /> ¡Copiado!
+                                <Check size={14} className="text-[#065F46] dark:text-[#6EE7B7]" /> ¡Copiado!
                               </>
                             ) : (
                               <>
@@ -355,7 +355,7 @@ export const PlaybookView: React.FC = () => {
                             )}
                           </button>
                         </div>
-                        <p className="text-sm text-[var(--ink)] whitespace-pre-line leading-relaxed">
+                        <p className="text-sm text-[var(--ink)] whitespace-pre-line leading-relaxed max-w-[65ch]">
                           {pb.battleTestedScript}
                         </p>
                       </div>
@@ -386,7 +386,7 @@ export const PlaybookView: React.FC = () => {
             {ES_AR.guides.templatesTitle}
           </h2>
 
-          <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 lg:p-6 shadow-xs flex flex-col gap-4 text-sm">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-md p-5 lg:p-6 flex flex-col gap-4 text-sm">
             {/* Step 1: Deal / Client Context Selector */}
             <div>
               <label
@@ -414,7 +414,7 @@ export const PlaybookView: React.FC = () => {
                     return next;
                   });
                 }}
-                className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-xs text-[var(--ink)] font-medium focus:outline-none focus:border-[var(--blue)] cursor-pointer"
+                className="w-full bg-[var(--paper)] border border-[var(--line)] rounded p-2.5 text-xs text-[var(--ink)] font-medium focus:outline-none focus:border-[var(--blue)] cursor-pointer"
               >
                 {deals.map((d) => {
                   const acc = accounts.find((a) => a.id === d.accountId);
@@ -440,7 +440,7 @@ export const PlaybookView: React.FC = () => {
                 aria-label="Plantilla a utilizar"
                 value={selectedTemplate?.id || ''}
                 onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-xs text-[var(--ink)] font-medium focus:outline-none focus:border-[var(--blue)] cursor-pointer"
+                className="w-full bg-[var(--paper)] border border-[var(--line)] rounded p-2.5 text-xs text-[var(--ink)] font-medium focus:outline-none focus:border-[var(--blue)] cursor-pointer"
               >
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -451,7 +451,7 @@ export const PlaybookView: React.FC = () => {
             </div>
 
             {/* Step 3: Dynamic Variable Inputs for the active template */}
-            <div className="bg-[var(--paper)] p-4 rounded-xl border border-[var(--line)] flex flex-col gap-3">
+            <div className="bg-[var(--paper)] p-4 rounded-md border border-[var(--line)] flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[var(--ink)] font-semibold">
                   3. Revisá o editá los datos del mensaje
@@ -475,9 +475,9 @@ export const PlaybookView: React.FC = () => {
                         value={val}
                         placeholder={`Completar ${VARIABLE_LABELS[varKey] || varKey}...`}
                         onChange={(e) => handleVarChange(varKey, e.target.value)}
-                        className={`w-full rounded-lg p-2 text-xs text-[var(--ink)] focus:outline-none transition ${
+                        className={`w-full rounded p-2 text-xs text-[var(--ink)] focus:outline-none transition ${
                           isMissing
-                            ? 'bg-amber-500/15 border-2 border-amber-500 placeholder:text-amber-800/70 dark:placeholder:text-amber-300/70'
+                            ? 'badge-amber placeholder:text-[#78350F]/70 dark:placeholder:text-[#FDE68A]/70'
                             : 'bg-[var(--card)] border border-[var(--line)] focus:border-[var(--blue)]'
                         }`}
                       />
@@ -494,12 +494,12 @@ export const PlaybookView: React.FC = () => {
                   Vista previa en vivo
                 </label>
                 {missingVars.length > 0 ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 dark:text-amber-200 bg-amber-400/30 px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded badge-amber">
                     <AlertTriangle size={12} />
                     Falta completar {pluralize(missingVars.length, 'dato')}
                   </span>
                 ) : (
-                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="text-[11px] font-semibold text-[#065F46] dark:text-[#6EE7B7]">
                     ✓ Listo para mandar sin variables sueltas
                   </span>
                 )}
@@ -528,6 +528,9 @@ export const PlaybookView: React.FC = () => {
               )}
 
               <div
+                tabIndex={0}
+                role="region"
+                aria-label="Vista previa del mensaje"
                 className={`p-4 bg-[var(--paper)] border border-[var(--line)] ${
                   selectedTemplate?.subject ? 'rounded-b-lg' : 'rounded-lg'
                 } text-xs text-[var(--ink)] whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto`}
@@ -558,12 +561,11 @@ export const PlaybookView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 onClick={handleCopyTemplate}
-                aria-label="Copiar texto de la plantilla"
                 className="flex-1 flex items-center justify-center gap-2 border border-[var(--line)] bg-[var(--paper)] hover:bg-[var(--subtle)] text-[var(--ink)] py-2.5 px-3 rounded-lg text-xs font-semibold btn-press group/copy cursor-pointer"
               >
                 {copiedTemplate ? (
                   <>
-                    <Check size={14} className="text-emerald-600 dark:text-emerald-400 animate-pop" aria-hidden="true" />
+                    <Check size={14} className="text-[#065F46] dark:text-[#6EE7B7] animate-pop" aria-hidden="true" />
                     <span>¡Copiado!</span>
                   </>
                 ) : (
@@ -577,7 +579,6 @@ export const PlaybookView: React.FC = () => {
               {selectedTemplate?.channel === 'whatsapp' ? (
                 <button
                   onClick={handleLaunchWhatsApp}
-                  aria-label="Enviar plantilla por WhatsApp"
                   className="flex-1 flex items-center justify-center gap-2 btn-whatsapp py-2.5 px-4 rounded-lg text-xs font-semibold group/wa shadow-xs cursor-pointer"
                 >
                   {sendingWhatsApp ? (
@@ -599,7 +600,6 @@ export const PlaybookView: React.FC = () => {
               ) : (
                 <button
                   onClick={handleLaunchEmail}
-                  aria-label="Redactar correo con la plantilla"
                   className="flex-1 flex items-center justify-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white py-2.5 px-3 rounded-lg text-xs font-semibold btn-press group/mail shadow-xs cursor-pointer"
                 >
                   <Mail

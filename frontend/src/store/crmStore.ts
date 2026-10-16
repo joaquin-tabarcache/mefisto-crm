@@ -97,9 +97,6 @@ const getStoredTheme = (): 'light' | 'dark' => {
   try {
     const stored = localStorage.getItem(PREF_KEYS.THEME);
     if (stored === 'dark' || stored === 'light') return stored;
-    if (typeof window.matchMedia === 'function') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
   } catch {
     // ignore
   }
