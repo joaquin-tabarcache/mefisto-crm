@@ -7,6 +7,7 @@ import {
   getCachedBnaQuote,
   type BnaDollarQuote,
 } from '../../services/dolarBnaService';
+import { FunnelVelocityChart, GoalRadialChart } from '../common/CrmMotionCharts';
 import { toast } from '../ui/sonner';
 import {
   Calendar,
@@ -262,6 +263,22 @@ export const TodayView: React.FC = () => {
               Requieren contacto hoy
             </p>
           </div>
+        </div>
+
+        {/* Motion Graphics Charts: Goal Gauge & Funnel Velocity */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-card-enter">
+          <GoalRadialChart
+            quota={forecast.totalTeamQuota}
+            wonRevenue={forecast.wonRevenue}
+            weightedForecast={forecast.weightedForecast}
+            commitForecast={forecast.commitForecast}
+          />
+          <FunnelVelocityChart
+            stages={stages}
+            deals={deals}
+            exchangeRate={bnaQuote.venta}
+            onSelectStage={() => navigate('/ventas')}
+          />
         </div>
 
         {/* Action sections: Urgent Tasks & Stalled Deals */}

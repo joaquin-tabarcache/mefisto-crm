@@ -18,7 +18,23 @@ import {
   ArrowLeft,
   MapPin,
   FileText,
+  Paperclip,
+  Download,
+  Trash2,
 } from 'lucide-react';
+import { toast } from '../ui/sonner';
+
+interface AccountAttachment {
+  id: string;
+  name: string;
+  sizeKb: number;
+  type: string;
+  uploadedAt: string;
+  dataUrl: string;
+}
+
+const NOTES_STORAGE_KEY = 'mefisto_account_notes_v1';
+const ATTACHMENTS_STORAGE_KEY = 'mefisto_account_attachments_v1';
 
 type DossierTab = 'resumen' | 'contactos' | 'negocios' | 'historial' | 'notas';
 
@@ -33,7 +49,22 @@ export const Customer360View: React.FC = () => {
   const [tierFilter, setTierFilter] = useState('all');
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [activeTab, setActiveTab] = useState<DossierTab>('resumen');
-  const [accountNotes, setAccountNotes] = useState<Record<string, string>>({});
+  const [accountNotes, setAccountNotes] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(NOTES_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [accountAttachments, setAccountAttachments] = useState<Record<string, AccountAttachment[]>>(() => {
+    try {
+      const saved = localStorage.getItem(ATTACHMENTS_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as Record<string, AccountAttachment[]>) : {};
+    } catch {
+      return {};
+    }
+  });
 
   // Modals
   const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
@@ -532,27 +563,159 @@ export const Customer360View: React.FC = () => {
               </div>
             )}
 
-            {/* Notas de la Empresa Tab */}
+            {/* Notas y Archivos Adjuntos Tab */}
             {activeTab === 'notas' && (
-              <div className="space-y-2">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
-                  <FileText size={14} className="text-[var(--blue)]" />
-                  <span>Notas comerciales e internas de {selectedAccount.name}</span>
-                </label>
-                <textarea
-                  rows={4}
-                  value={
-                    accountNotes[selectedAccount.id] ??
-                    `Acuerdos comerciales, condiciones de pago habitual (30/60 días) y observaciones de entrega para ${selectedAccount.name}.`
-                  }
-                  onChange={(e) =>
-                    setAccountNotes((prev) => ({
-                      ...prev,
-                      [selectedAccount.id]: e.target.value,
-                    }))
-                  }
-                  className="w-full rounded-md border border-[var(--line)] bg-[var(--paper)] p-3 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
-                />
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="account-notes-textarea"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]"
+                    >
+                      <FileText size={14} className="text-[var(--blue)]" />
+                      <span>Notas comerciales e internas de {selectedAccount.name}</span>
+                    </label>
+                    <span className="text-[11px] text-[#065F46] dark:text-[#6EE7B7] font-medium">
+                      Guardado automático
+                    </span>
+                  </div>
+                  <textarea
+                    id="account-notes-textarea"
+                    rows={4}
+                    value={
+                      accountNotes[selectedAccount.id] ??
+                      `Acuerdos comerciales, condiciones de pago habitual (30/60 días) y observaciones de entrega para ${selectedAccount.name}.`
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAccountNotes((prev) => {
+                        const next = { ...prev, [selectedAccount.id]: val };
+                        try {
+                          localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
+                        } catch {
+                          // ignore quota
+                        }
+                        return next;
+                      });
+                    }}
+                    className="w-full rounded-md border border-[var(--line)] bg-[var(--paper)] p-3 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                  />
+                </div>
+
+                {/* Archivos adjuntos locales (PDF, presupuestos, órdenes de compra) */}
+                <div className="pt-4 border-t border-[var(--line)] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
+                        <Paperclip size={14} className="text-[var(--blue)]" />
+                        <span>Archivos y documentos adjuntos (PDF, constancia CUIT, órdenes de compra)</span>
+                      </h4>
+                      <p className="text-[11px] text-[var(--muted)]">
+                        Se guardan localmente en este navegador asociados a {selectedAccount.name}.
+                      </p>
+                    </div>
+
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white text-xs font-semibold transition cursor-pointer">
+                      <Plus size={14} />
+                      <span>Adjuntar archivo</span>
+                      <input
+                        type="file"
+                        accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.csv"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 2 * 1024 * 1024) {
+                            toast.error('El archivo supera el límite local de 2 MB');
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const newAtt: AccountAttachment = {
+                              id: `att_${Date.now()}`,
+                              name: file.name,
+                              sizeKb: Math.max(1, Math.round(file.size / 1024)),
+                              type: file.type || 'application/octet-stream',
+                              uploadedAt: new Date().toLocaleDateString('es-AR'),
+                              dataUrl: String(reader.result || ''),
+                            };
+                            setAccountAttachments((prev) => {
+                              const current = prev[selectedAccount.id] || [];
+                              const next = { ...prev, [selectedAccount.id]: [newAtt, ...current] };
+                              try {
+                                localStorage.setItem(ATTACHMENTS_STORAGE_KEY, JSON.stringify(next));
+                              } catch {
+                                toast.error('No hay espacio suficiente para guardar el adjunto');
+                              }
+                              return next;
+                            });
+                            toast.success(`Archivo "${file.name}" adjuntado a ${selectedAccount.name}`);
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {(accountAttachments[selectedAccount.id] || []).length === 0 ? (
+                    <div className="p-4 rounded-md border border-dashed border-[var(--line)] bg-[var(--paper)] text-center text-xs text-[var(--muted)]">
+                      No hay archivos adjuntos todavía para esta cuenta.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {(accountAttachments[selectedAccount.id] || []).map((att) => (
+                        <div
+                          key={att.id}
+                          className="p-3 rounded-md border border-[var(--line)] bg-[var(--paper)] flex items-center justify-between gap-3 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <FileText size={16} className="text-[var(--blue)] shrink-0" />
+                            <div className="truncate">
+                              <div className="font-semibold text-[var(--ink)] truncate">{att.name}</div>
+                              <div className="text-[11px] text-[var(--muted)] tabular-nums">
+                                {att.sizeKb} KB · Subido el {att.uploadedAt}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <a
+                              href={att.dataUrl}
+                              download={att.name}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--line)] bg-[var(--card)] hover:bg-[var(--subtle)] text-[var(--ink)] font-medium transition"
+                            >
+                              <Download size={13} />
+                              <span>Descargar</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAccountAttachments((prev) => {
+                                  const nextList = (prev[selectedAccount.id] || []).filter(
+                                    (item) => item.id !== att.id
+                                  );
+                                  const next = { ...prev, [selectedAccount.id]: nextList };
+                                  try {
+                                    localStorage.setItem(ATTACHMENTS_STORAGE_KEY, JSON.stringify(next));
+                                  } catch {
+                                    // ignore
+                                  }
+                                  return next;
+                                });
+                                toast.success('Archivo eliminado');
+                              }}
+                              aria-label={`Eliminar adjunto ${att.name}`}
+                              className="p-1.5 rounded text-[var(--muted)] hover:text-rose-600 hover:bg-rose-500/10 transition cursor-pointer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

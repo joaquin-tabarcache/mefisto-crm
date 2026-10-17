@@ -20,6 +20,7 @@ import { UserAvatar } from '../common/UserAvatar';
 import { StageColumn } from './StageColumn';
 import { DealCard } from './DealCard';
 import { NewDealModal, type DealFormData } from './NewDealModal';
+import { FunnelVelocityChart, LossReasonAnalyticsChart } from '../common/CrmMotionCharts';
 import { ActionTooltip } from '../ui/tooltip';
 import {
   DndContext,
@@ -45,6 +46,7 @@ import {
   RefreshCw,
   LayoutGrid,
   List,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -81,6 +83,7 @@ export const PipelineView: React.FC = () => {
 
   // View mode ("board" by default so Kanban columns are always rendered initially, or "list")
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+  const [showAnalyticsChart, setShowAnalyticsChart] = useState(false);
   const boardScrollRef = useRef<HTMLDivElement>(null);
 
   // Filters
@@ -535,6 +538,20 @@ export const PipelineView: React.FC = () => {
               <List size={13} />
               <span>Lista</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setShowAnalyticsChart((prev) => !prev)}
+              aria-pressed={showAnalyticsChart}
+              title="Mostrar u ocultar gráficos del embudo y motivos de pérdida"
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+                showAnalyticsChart
+                  ? 'bg-[var(--ink)] text-[var(--paper)]'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <BarChart3 size={13} />
+              <span>Gráficos</span>
+            </button>
           </div>
         </div>
 
@@ -609,6 +626,22 @@ export const PipelineView: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Collapsible Motion Graphics Panel in PipelineView */}
+      {showAnalyticsChart && (
+        <div className="max-w-7xl mx-auto w-full pt-5 grid grid-cols-1 lg:grid-cols-2 gap-6 animate-card-enter">
+          <FunnelVelocityChart
+            stages={stages}
+            deals={filteredDeals}
+            exchangeRate={exchangeRate}
+          />
+          <LossReasonAnalyticsChart
+            deals={deals}
+            users={users}
+            exchangeRate={exchangeRate}
+          />
+        </div>
+      )}
 
       {/* General Empty State when filters return 0 results */}
       {filteredDeals.length === 0 && hasActiveFilters && (
@@ -832,7 +865,29 @@ export const PipelineView: React.FC = () => {
           ¿Por qué no se cerró el negocio con {accounts.find((a) => a.id === lossReasonModalDeal?.accountId)?.name}?
         </p>
 
-        <div className="mt-3">
+        <div className="mt-3 space-y-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              'Precio / Falta de presupuesto',
+              'Eligió a un competidor',
+              'Proyecto postergado',
+              'Alcance técnico',
+            ].map((reasonChip) => (
+              <button
+                key={reasonChip}
+                type="button"
+                onClick={() => setLossReasonInput(reasonChip)}
+                className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
+                  lossReasonInput === reasonChip
+                    ? 'bg-rose-600 text-white border-rose-600 font-semibold'
+                    : 'bg-[var(--paper)] border-[var(--line)] text-[var(--ink)] hover:border-rose-400'
+                }`}
+              >
+                {reasonChip}
+              </button>
+            ))}
+          </div>
+
           <input
             type="text"
             placeholder="Ej. Precio, falta de presupuesto o competidor"

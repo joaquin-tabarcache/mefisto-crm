@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { crmStorage } from '../../services/storage';
-import { EmployeeCapacityMetrics } from '../../types/crm';
+import { EmployeeCapacityMetrics, Deal, User } from '../../types/crm';
 import type { ForecastSummary } from '../../utils/domainMetrics';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, getStoredExchangeRate } from '../../lib/utils';
 import { ES_AR, formatJobTitle, pluralize } from '../../i18n/es-AR';
 import { UserAvatar } from '../common/UserAvatar';
 import { ActionTooltip } from '../ui/tooltip';
+import { GoalRadialChart, LossReasonAnalyticsChart } from '../common/CrmMotionCharts';
 import {
   TrendingUp,
   Target,
@@ -19,10 +20,14 @@ import {
 export const CapacityManagerView: React.FC = () => {
   const [capacityMetrics, setCapacityMetrics] = useState<EmployeeCapacityMetrics[]>([]);
   const [forecastSummary, setForecastSummary] = useState<ForecastSummary | null>(null);
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
 
   const refresh = () => {
     setCapacityMetrics(crmStorage.getEmployeeCapacityMetrics());
     setForecastSummary(crmStorage.getForecastSummary());
+    setDeals(crmStorage.getDeals());
+    setUsers(crmStorage.getUsers());
   };
 
   useEffect(() => {
@@ -248,7 +253,7 @@ export const CapacityManagerView: React.FC = () => {
                         </div>
                         <div className="w-full bg-[var(--subtle)] h-2 rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all ${
+                            className={`h-full rounded-full animate-chart-bar-x ${
                               isOver ? 'bg-[#E11D48]' : isWarn ? 'bg-[#D97706]' : 'bg-[#059669]'
                             }`}
                             style={{ width: `${Math.min(100, capacityUtilizationPercentage)}%` }}
@@ -296,6 +301,25 @@ export const CapacityManagerView: React.FC = () => {
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      {/* Analytics & Loss Reasons Charts */}
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-card-enter">
+        <div className="lg:col-span-5">
+          <GoalRadialChart
+            quota={forecastSummary.totalTeamQuota}
+            wonRevenue={forecastSummary.wonRevenue}
+            weightedForecast={forecastSummary.weightedForecast}
+            commitForecast={forecastSummary.commitForecast}
+          />
+        </div>
+        <div className="lg:col-span-7">
+          <LossReasonAnalyticsChart
+            deals={deals}
+            users={users}
+            exchangeRate={getStoredExchangeRate()}
+          />
         </div>
       </div>
 

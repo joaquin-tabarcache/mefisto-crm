@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Deal, Stage, Account, User, Contact, Interaction } from '../../types/crm';
 import { formatCurrency, formatPercentage } from '../../lib/utils';
 import { ES_AR, formatDecisionRole, pluralize } from '../../i18n/es-AR';
+import { crmStorage } from '../../services/storage';
 import { Modal } from '../common/Modal';
+import { QuoteGeneratorModal } from './QuoteGeneratorModal';
 import {
   X,
   Building2,
@@ -10,6 +12,7 @@ import {
   Clock,
   MessageSquare,
   MessageCircle,
+  FileText,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -28,11 +31,13 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
   deal,
   stages,
   account,
+  rep,
   contact,
   interactions,
   onClose,
   onMoveStage,
 }) => {
+  const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const currentStage = stages.find((s) => s.id === deal.stageId);
   const dealInteractions = interactions.filter((i) => i.dealId === deal.id);
 
@@ -244,14 +249,34 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-end gap-3 pt-5 mt-5 border-t border-[var(--line)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-5 mt-5 border-t border-[var(--line)]">
         <button
+          type="button"
+          onClick={() => setIsQuoteModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white text-xs font-semibold transition cursor-pointer"
+        >
+          <FileText size={15} />
+          <span>Emitir presupuesto PDF</span>
+        </button>
+
+        <button
+          type="button"
           onClick={onClose}
-          className="px-5 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150"
+          className="px-5 py-2 border border-[var(--line)] rounded-lg text-sm font-medium text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150 cursor-pointer"
         >
           Cerrar ficha
         </button>
       </div>
+
+      <QuoteGeneratorModal
+        open={isQuoteModalOpen}
+        onClose={() => setIsQuoteModalOpen(false)}
+        deal={deal}
+        account={account}
+        contact={contact}
+        rep={rep}
+        tenantName={crmStorage.getActiveTenant().name}
+      />
     </Modal>
   );
 };
