@@ -1,75 +1,91 @@
-# Mefisto CRM — Enterprise Sales & Capacity Platform
+# Mefisto CRM — Gestión Comercial y Capacidad para Pymes Argentinas
 
-Plataforma CRM B2B moderna enfocada en el crecimiento de medianas empresas, gestión de clientes, estimación algorítmica de probabilidades, supervisión de capacidad comercial y soporte multi-empresa.
-
-- **Frontend:** Aplicación SPA modular construida en `frontend/` con **React 19**, **TypeScript**, **Tailwind CSS v4** y **Vite**.
-- **Estética Visual:** Fusión entre el estilo editorial de [`DESIGN_V2_HERMES.md`](DESIGN_V2_HERMES.md) (papel marfil, tinta negra, acento azul grabado, tipografía condensada) y herramientas SaaS modernas estilo Linear/Raycast/Stripe.
-- **Arquitectura Backend Objetivo:** Documentada en [`ARCHITECTURE.md`](ARCHITECTURE.md) (Bounded Contexts, Hexagonal DDD, Event-Driven CQRS).
-- **Control de Calidad & QA:** Arnés automatizado con Edge headless vía CDP en [`qa/README.md`](qa/README.md).
-- **Manual Operativo de Agentes:** [`AGENTS.md`](AGENTS.md) con orquestación integrada vía Orca.
+Plataforma CRM B2B diseñada específicamente para equipos de ventas, dueños y gerentes de **pymes argentinas**. Combina lenguaje claro y cercano (español rioplatense), integración directa con **WhatsApp**, cotización en vivo del **Dólar Oficial del Banco Nación (BNA)**, validaciones fiscales de **ARCA (CUIT / IVA)**, presupuestos en PDF e importación/exportación de planillas **Excel / CSV**.
 
 ---
 
-## 🚀 Cómo Iniciar la Aplicación
+## ✨ Características Principales (Fases 1 a 6)
+
+1. **Base Técnica Sólida & Persistencia Local (Fase 1):**
+   - Capa de repositorio tipada (`CrmRepository`) con persistencia en **IndexedDB (Dexie)** y estado reactivo con **Zustand** (`crmStore.ts`).
+   - Validación de esquemas en tiempo de ejecución con **Zod** (`schemas.ts`) y migraciones automáticas.
+   - Rutas compartibles con `react-router-dom` (`/hoy`, `/ventas`, `/equipo`, `/cuentas`, `/cuentas/:id`, `/guias`, `/tareas`) y protección por rol (`Gerencia` vs `Ventas`).
+   - Primitivas accesibles **Radix UI / shadcn** (`Dialog`, `Sheet`, `Popover`, `Tooltip`, `Command` / `cmdk`) y notificaciones con **Sonner**.
+   - Drag & drop accesible a 60 fps con `@dnd-kit/core` + menú táctil *"Mover a…"* pensado para celular.
+
+2. **Español Rioplatense & Formatos de Negocio Argentinos (Fase 2):**
+   - Glosario íntegro en `es-AR.ts` con voseo respetuoso (*"Sumar negocio"*, *"Anotar un contacto"*, *"Quien decide"*).
+   - Validación de **CUIT** con dígito verificador módulo 11 (`cuitValidator.ts`) y normalización de teléfonos móviles argentinos `+54 9 ...` (`phoneUtils.ts`).
+   - Cotización en vivo del **Dólar Oficial del Banco Nación Argentina (BNA)** (`dolarBnaService.ts`) mediante scraping del sitio oficial `bna.com.ar` y fallback a `DolarApi`, con conversión bimonetaria automática (`ARS` / `USD`).
+
+3. **Diseño Editorial "Libro Mayor Pyme" & Motion Graphics (Fase 3):**
+   - Paleta de alto contraste verificada con **Axe WCAG AA/AAA** (`--paper #F4F2EB`, `--ink #111318`, `--blue #1D2CE0` en claro; `--paper #0F1218`, `--ink #F3F1EA`, `--blue #8DA2FF` en oscuro).
+   - Tipografías autohospedadas (`@fontsource/inter` y `@fontsource/oswald`) con cifras tabulares (`tabular-nums`).
+   - **Gráficos Comerciales con Motion Graphics (`CrmMotionCharts.tsx`):**
+     - *Termómetro de Objetivo Mensual*: velocímetro semicircular SVG de gran formato con trazado progresivo (`animate-stroke-draw`) y barra multicapa de cobertura.
+     - *Flujo del Embudo por Etapa*: barras horizontales animadas (`transform: scaleX`) con volumen en USD equivalente y alertas de demora.
+     - *Analítica de Motivos de Pérdida*: desglose porcentual y monetario por causa de descarte y efectividad de cierre.
+
+4. **Experiencia Operativa Móvil y Escritorio (Fase 4):**
+   - Pantalla **Hoy** (`/hoy`): resumen diario con tareas urgentes/vencidas (completables en 1 toque con botón *Deshacer*), negocios frenados con disparo directo a WhatsApp y gráficos de avance.
+   - Carga de negocio en menos de 30 segundos (`NewDealModal.tsx`) con creación rápida de empresa in-situ y guardado automático de borrador.
+
+5. **Módulos de Valor para Pymes (Fase 5):**
+   - **Importador y Exportador Excel / CSV (`BackupModal.tsx`):** basado en `PapaParse`, con vista previa y validación fila por fila.
+   - **Generador de Presupuestos en PDF (`QuoteGeneratorModal.tsx`):** cálculo de **IVA (21%, 10,5%, 0%)**, validez de oferta, impresión/descarga en PDF con membrete y envío de resumen por WhatsApp.
+   - **Búsqueda Rápida Global (`Ctrl+K` / `GlobalCommandPalette.tsx`):** acceso instantáneo a negocios, empresas, secciones y sincronización del dólar BNA.
+   - **Notas con Autoguardado y Archivos Adjuntos Locales (`Customer360View.tsx`):** adjuntos de PDFs, constancias de CUIT y órdenes de compra por cuenta.
+
+---
+
+## 🚀 Cómo Iniciar y Verificar el Proyecto
 
 ```powershell
 # 1. Ingresar al directorio del frontend
 cd frontend
 
-# 2. Instalar dependencias (solo la primera vez)
+# 2. Instalar dependencias
 npm install
 
-# 3. Iniciar el servidor de desarrollo Vite
+# 3. Iniciar el servidor de desarrollo Vite (http://localhost:5173/)
 npm run dev
-# Disponible en: http://localhost:5173/ o http://127.0.0.1:5173/
 ```
 
-Para generar el bundle de producción optimizado:
+### Scripts de Calidad y Verificación (`frontend/package.json`)
+
 ```powershell
 cd frontend
-npm run build
+npx tsc -b          # Verificación estricta de tipos TypeScript 5.7
+npm run lint        # ESLint 9 + typescript-eslint + jsx-a11y
+npm test            # Suite de tests unitarios con Vitest (28 tests)
+npm run build       # Compilación de producción con Vite 6
 ```
 
 ---
 
-## 📂 Estructura del Proyecto
+## 📂 Estructura Principal
 
 ```
 Mefisto CRM/
-├── frontend/                     # Aplicación SPA React 19 + TypeScript
+├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── common/           # Header (multi-tenant & roles), Navigation
-│   │   │   ├── pipeline/         # #1 Kanban, deals, SLAs, probabilidades
-│   │   │   ├── capacity/         # #2 Panel del gerente, carga por vendedor, forecasting
-│   │   │   ├── customer360/      # #3 Cuentas, contactos con roles decisores
-│   │   │   ├── playbook/         # #4 Manejo de objeciones y plantillas omnicanal
-│   │   │   └── tasks/            # #5 Bitácora inmutable y tareas comerciales
-│   │   ├── services/
-│   │   │   ├── mockData.ts       # Datos maestros realistas (3 tenants, usuarios, deals)
-│   │   │   └── storage.ts        # Motor de almacenamiento reactivo (IndexedDB / LocalStorage)
-│   │   ├── types/
-│   │   │   └── crm.ts            # Tipos de dominio y modelos empresariales
-│   │   ├── App.tsx               # Componente raíz con tabs
-│   │   ├── main.tsx              # Punto de entrada
-│   │   └── index.css             # Tokens Hermes V2 y Tailwind CSS
-│   ├── index.html                # Plantilla HTML y tipografías
-│   ├── package.json              # Dependencias y scripts
-│   └── vite.config.ts            # Configuración de compilación Vite
-├── .agents/                      # Personalidades operativas de agentes
-├── qa/                           # Arnés de pruebas CDP (qa-frontend.mjs)
-├── ARCHITECTURE.md               # Especificación técnica de arquitectura backend
-├── DESIGN_V2_HERMES.md           # Directriz de diseño vigente
-├── AGENTS.md                     # Manual operativo de los agentes
-└── README.md                     # Este archivo
+│   │   │   ├── common/           # Header, Navigation, BackupModal (CSV/JSON), GlobalCommandPalette, CrmMotionCharts
+│   │   │   ├── today/            # Pantalla "Hoy" (inicio operativo diario)
+│   │   │   ├── pipeline/         # Embudo Kanban/Lista, DealCard, DealDetailModal, NewDealModal, QuoteGeneratorModal
+│   │   │   ├── capacity/         # Capacidad y metas (Gerencia) + analítica de pérdidas
+│   │   │   ├── customer360/      # Cuentas y contactos (Master-Detail, CUIT, notas y adjuntos)
+│   │   │   ├── playbook/         # Guías de venta en 4 pasos y plantillas con variables en vivo
+│   │   │   ├── tasks/            # Actividades y tareas con carga rápida en lenguaje natural
+│   │   │   └── ui/               # Primitivas accesibles Radix / shadcn
+│   │   ├── i18n/                 # Diccionario tipado español rioplatense (es-AR.ts)
+│   │   ├── services/             # Dexie IndexedDB, repositorio, dolarBnaService.ts, storage.ts
+│   │   ├── store/                # Estado global Zustand (crmStore.ts)
+│   │   ├── types/                # Esquemas Zod y tipos inferidos (schemas.ts, crm.ts)
+│   │   └── utils/                # Validadores de CUIT, teléfonos +54 9, fechas y métricas de negocio
+├── docs/
+│   └── ROADMAP.md                # Hoja de ruta de módulos futuros (Catálogo, WhatsApp Cloud API, PWA, ARCA)
+├── qa/                           # Arnés de pruebas automatizadas CDP (qa-frontend.mjs)
+├── ARCHITECTURE.md               # Especificación de arquitectura backend y adaptador Supabase/PostgreSQL
+└── README.md                     # Este documento
 ```
-
----
-
-## 🧩 Módulos Principales
-
-1. **#1 Pipeline Comercial:** Tablero Kanban B2B con 6 etapas, SLAs de permanencia, scoring de probabilidad de cierre y registro obligatorio de motivos de pérdida.
-2. **#2 Capacidad & Gerencia:** Supervisión ejecutiva de carga de trabajo comercial por empleado (evita burnout o fuga de leads) y forecasting blended (Ponderado, Commit y Cobertura de cuota).
-3. **#3 Clientes 360:** Directorio de cuentas con índice de salud e identificación de decisores clave (*Decision Maker*, *Champion*, *Blocker*).
-4. **#4 Playbook & Persuasión:** Guiones tácticos para rebatir objeciones y plantillas omnicanal con integración directa a WhatsApp Web y correo electrónico.
-5. **#5 Actividades & Tareas:** Bitácora inmutable de interacciones y seguimiento de tareas diarias.

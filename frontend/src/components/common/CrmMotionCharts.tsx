@@ -150,16 +150,18 @@ export const GoalRadialChart: React.FC<GoalRadialChartProps> = ({
 }) => {
   const safeQuota = Math.max(quota, 1);
   const wonPct = Math.min(100, Math.round((wonRevenue / safeQuota) * 100));
+  const commitPct = Math.min(100, Math.round(((wonRevenue + commitForecast) / safeQuota) * 100));
   const projectedPct = Math.min(100, Math.round(((wonRevenue + weightedForecast) / safeQuota) * 100));
+  const remainingAmount = Math.max(0, quota - wonRevenue);
 
-  // SVG semi-circle gauge parameters
-  const radius = 68;
-  const circumference = Math.PI * radius; // ~213.6
+  // Wide SVG semi-circle gauge parameters (360x200 viewBox, radius 142)
+  const radius = 142;
+  const circumference = Math.PI * radius; // ~446.1
   const wonStroke = (wonPct / 100) * circumference;
   const projectedStroke = (projectedPct / 100) * circumference;
 
   return (
-    <div className="bg-[var(--card)] border border-[var(--line)] rounded-lg p-5 flex flex-col justify-between">
+    <div className="bg-[var(--card)] border border-[var(--line)] rounded-lg p-5 flex flex-col justify-between h-full">
       <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
         <div>
           <div className="flex items-center gap-2">
@@ -172,37 +174,46 @@ export const GoalRadialChart: React.FC<GoalRadialChartProps> = ({
             Avance de ventas cerradas + proyección ponderada del equipo.
           </p>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded badge-emerald font-semibold tabular-nums">
+        <span className="text-xs px-2.5 py-1 rounded badge-emerald font-semibold tabular-nums">
           Proyección: {projectedPct}%
         </span>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-around gap-6 py-4">
-        {/* Animated Semi-Circular SVG Gauge */}
-        <div className="relative flex flex-col items-center">
+      {/* Main Gauge Centered & Prominent */}
+      <div className="flex flex-col items-center justify-center py-4 flex-1">
+        <div className="relative flex flex-col items-center justify-center w-full max-w-[360px]">
           <svg
-            width="180"
-            height="108"
-            viewBox="0 0 180 108"
+            width="360"
+            height="196"
+            viewBox="0 0 360 196"
             role="img"
             aria-label={`Avance de objetivo mensual: ${wonPct}% cerrado y ${projectedPct}% proyectado`}
-            className="overflow-visible"
+            className="overflow-visible w-full max-w-[340px] h-auto"
           >
+            {/* Tick Marks along outer arc */}
+            <path
+              d="M 38 172 A 142 142 0 0 1 322 172"
+              fill="none"
+              stroke="var(--line)"
+              strokeWidth="28"
+              strokeDasharray="2.5 14"
+              opacity="0.45"
+            />
             {/* Background Track */}
             <path
-              d="M 22 92 A 68 68 0 0 1 158 92"
+              d="M 38 172 A 142 142 0 0 1 322 172"
               fill="none"
               stroke="var(--subtle)"
-              strokeWidth="14"
+              strokeWidth="24"
               strokeLinecap="round"
             />
             {/* Projected Weighted Arc */}
             <path
-              d="M 22 92 A 68 68 0 0 1 158 92"
+              d="M 38 172 A 142 142 0 0 1 322 172"
               fill="none"
               stroke="var(--blue)"
               strokeOpacity="0.35"
-              strokeWidth="14"
+              strokeWidth="24"
               strokeLinecap="round"
               strokeDasharray={`${projectedStroke} ${circumference}`}
               className="animate-stroke-draw"
@@ -210,55 +221,100 @@ export const GoalRadialChart: React.FC<GoalRadialChartProps> = ({
             />
             {/* Won Revenue Arc */}
             <path
-              d="M 22 92 A 68 68 0 0 1 158 92"
+              d="M 38 172 A 142 142 0 0 1 322 172"
               fill="none"
               stroke="#059669"
-              strokeWidth="14"
+              strokeWidth="24"
               strokeLinecap="round"
               strokeDasharray={`${wonStroke} ${circumference}`}
               className="animate-stroke-draw"
               style={{ '--dash-len': `${circumference}`, animationDelay: '140ms' } as React.CSSProperties}
             />
           </svg>
-          <div className="-mt-11 text-center tabular-nums">
-            <span className="font-display text-3xl font-bold text-[var(--ink)] block leading-none">
+
+          <div className="-mt-20 text-center tabular-nums">
+            <span className="font-display text-5xl sm:text-6xl font-bold text-[var(--ink)] block leading-none">
               {wonPct}%
             </span>
-            <span className="text-[11px] text-[var(--muted)] font-medium">Cerrado real</span>
+            <span className="text-xs text-[var(--muted)] font-semibold mt-1.5 block">
+              Cerrado real del mes ({formatCurrency(wonRevenue)})
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between w-full px-5 mt-3 text-xs text-[var(--muted)] font-semibold tabular-nums">
+            <span>0%</span>
+            <span>50%</span>
+            <span className="text-[var(--blue)]">Meta 100%</span>
           </div>
         </div>
 
-        {/* Breakdown Legend */}
-        <div className="space-y-2.5 w-full sm:w-auto flex-1 max-w-xs text-xs tabular-nums">
-          <div className="flex items-center justify-between p-2 rounded bg-[var(--paper)] border border-[var(--line)]">
-            <span className="flex items-center gap-2 text-[var(--muted)] font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#059669]" />
-              Ventas ganadas
+        {/* 3-Column KPI Breakdown Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full mt-5 text-xs tabular-nums">
+          <div className="p-3 rounded-md bg-[var(--paper)] border border-[var(--line)] flex flex-col justify-between">
+            <span className="flex items-center gap-1.5 text-[var(--muted)] font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#059669] shrink-0" />
+              <span>Ventas ganadas</span>
             </span>
-            <strong className="font-display text-sm text-[var(--ink)]">
+            <strong className="font-display text-lg text-[var(--ink)] mt-1">
               {formatCurrency(wonRevenue)}
             </strong>
           </div>
 
-          <div className="flex items-center justify-between p-2 rounded bg-[var(--paper)] border border-[var(--line)]">
-            <span className="flex items-center gap-2 text-[var(--muted)] font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--blue)]" />
-              Casi cerrado (80%+)
+          <div className="p-3 rounded-md bg-[var(--paper)] border border-[var(--line)] flex flex-col justify-between">
+            <span className="flex items-center gap-1.5 text-[var(--muted)] font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--blue)] shrink-0" />
+              <span>Casi cerrado (80%+)</span>
             </span>
-            <strong className="font-display text-sm text-[var(--blue)]">
+            <strong className="font-display text-lg text-[var(--blue)] mt-1">
               {formatCurrency(commitForecast)}
             </strong>
           </div>
 
-          <div className="flex items-center justify-between p-2 rounded bg-[var(--paper)] border border-[var(--line)]">
-            <span className="flex items-center gap-2 text-[var(--muted)] font-medium">
-              <Sparkles size={12} className="text-[var(--blue)]" />
-              Objetivo del mes
+          <div className="p-3 rounded-md bg-[var(--paper)] border border-[var(--line)] flex flex-col justify-between">
+            <span className="flex items-center gap-1.5 text-[var(--muted)] font-medium">
+              <Sparkles size={12} className="text-[var(--blue)] shrink-0" />
+              <span>Objetivo del mes</span>
             </span>
-            <strong className="font-display text-sm text-[var(--ink)]">
+            <strong className="font-display text-lg text-[var(--ink)] mt-1">
               {formatCurrency(quota)}
             </strong>
           </div>
+        </div>
+      </div>
+
+      {/* Bottom Full-Width Multi-Stage Thermometer Bar */}
+      <div className="pt-3.5 border-t border-[var(--line)] space-y-2 tabular-nums">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-[var(--muted)] font-medium">
+            Cobertura proyectada (Cerrado + Embudo ponderado)
+          </span>
+          <span className="font-semibold text-[var(--ink)]">
+            {remainingAmount > 0
+              ? `Faltan ${formatCurrency(remainingAmount)} para el 100%`
+              : '¡Objetivo mensual superado!'}
+          </span>
+        </div>
+
+        <div className="w-full h-3.5 bg-[var(--subtle)] rounded-sm overflow-hidden flex relative">
+          <div
+            className="h-full bg-[#059669] animate-chart-bar-x"
+            style={{ width: `${wonPct}%` }}
+            title={`Cerrado: ${wonPct}%`}
+          />
+          <div
+            className="h-full bg-[var(--blue)]/55 animate-chart-bar-x"
+            style={{
+              width: `${Math.max(0, projectedPct - wonPct)}%`,
+              animationDelay: '180ms',
+            }}
+            title={`Ponderado adicional: ${Math.max(0, projectedPct - wonPct)}%`}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+          <span>Cerrado: {wonPct}%</span>
+          <span>Con casi cerrados: {commitPct}%</span>
+          <span className="text-[var(--blue)] font-semibold">Total proyectado: {projectedPct}%</span>
         </div>
       </div>
     </div>
