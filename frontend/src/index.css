@@ -1,0 +1,341 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    /* Paleta "Libro Mayor Pyme" — Modo Claro (Contraste WCAG AA/AAA verificado) */
+    --paper: #F4F2EB;         /* Papel obra cálido mate */
+    --ink: #111318;           /* Tinta carbón industrial (16.2:1 sobre paper) */
+    --blue: #1D2CE0;          /* Azul sello grabado (8.1:1 sobre blanco, 7.1:1 sobre paper) */
+    --blue-ink: #1520B5;      /* Azul profundo para hover de CTA */
+    --line: #D4CFC0;          /* Regla contable de 1px */
+    --card: #FFFFFF;          /* Hoja limpia para tarjetas operativas */
+    --muted: #4A4D55;         /* Gris plomo legible (7.2:1 sobre paper, 6.4:1 sobre subtle) */
+    --subtle: #EAE6DA;        /* Bandeja secundaria */
+    --surface-hover: #E2DDD0;
+    --border-strong: #B5AFA0;
+
+    --success: #065F46;
+    --success-bg: #D1FAE5;
+    --warning: #78350F;
+    --warning-bg: #FEF3C7;
+    --danger: #991B1B;
+    --danger-bg: #FEE2E2;
+    --info: #1D2CE0;
+    --info-bg: #EEF2FF;
+
+    /* WhatsApp directo — contraste 6.6:1 con texto blanco */
+    --whatsapp: #146C32;
+    --whatsapp-hover: #115828;
+    --whatsapp-active: #0E4620;
+    --whatsapp-glow: rgba(20, 108, 50, 0.2);
+
+    --font-display: 'Oswald', system-ui, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Tiempos de respuesta cortos y funcionales */
+    --motion-fast: 120ms;
+    --motion-base: 160ms;
+
+    /* Mapeo de primitivas Radix / shadcn */
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --popover: var(--card);
+    --popover-foreground: var(--ink);
+    --primary: var(--blue);
+    --primary-foreground: #ffffff;
+    --secondary: var(--subtle);
+    --secondary-foreground: var(--ink);
+    --muted-foreground: var(--muted);
+    --accent: var(--subtle);
+    --accent-foreground: var(--ink);
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--blue);
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Paleta "Pizarra Nocturna Industrial" — Modo Oscuro propio (no invertido) */
+    --paper: #0F1218;         /* Pizarra grafito profunda */
+    --ink: #F3F1EA;           /* Tiza marfil (15.4:1 sobre paper) */
+    --blue: #8DA2FF;          /* Azul acero luminoso para textos/acentos (7.1:1 sobre card) */
+    --blue-ink: #A8B8FF;
+    --line: #283040;          /* Borde de pizarra */
+    --card: #161B24;          /* Superficie elevada nocturna */
+    --muted: #B4BCC8;         /* Gris acero claro (6.8:1 sobre card, 5.6:1 sobre subtle) */
+    --subtle: #1F2633;        /* Bandeja secundaria oscura */
+    --surface-hover: #283142;
+    --border-strong: #3B465E;
+
+    --success: #6EE7B7;
+    --success-bg: #064E3B;
+    --warning: #FDE68A;
+    --warning-bg: #78350F;
+    --danger: #FCA5A5;
+    --danger-bg: #7F1D1D;
+    --info: #93C5FD;
+    --info-bg: #1E293B;
+
+    --whatsapp: #15803D;
+    --whatsapp-hover: #166534;
+    --whatsapp-active: #14532D;
+    --whatsapp-glow: rgba(21, 128, 61, 0.28);
+
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --popover: var(--card);
+    --popover-foreground: var(--ink);
+    --primary: #2538E8;
+    --primary-foreground: #ffffff;
+    --secondary: var(--subtle);
+    --secondary-foreground: var(--ink);
+    --muted-foreground: var(--muted);
+    --accent: var(--subtle);
+    --accent-foreground: var(--ink);
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+    --border: var(--line);
+    --input: var(--line);
+    --ring: var(--blue);
+  }
+
+  * {
+    border-color: var(--line);
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+
+  /* Números tabulares obligatorios en cifras, tablas y montos */
+  table,
+  td,
+  th,
+  input[type="number"],
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* En modo oscuro, cuando un botón usa fondo azul con texto blanco,
+   aseguramos un azul profundo (#2538E8) con contraste > 6.8:1 sobre texto blanco */
+.dark .bg-\[var\(--blue\)\].text-white {
+  background-color: #2538E8;
+  color: #ffffff;
+}
+.dark .bg-\[var\(--blue\)\].text-white:hover {
+  background-color: #1D2CE0;
+}
+
+@layer utilities {
+  /* Tipografía condensada de impacto para cifras del libro mayor y montos principales */
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.005em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Cinta contable ("Libro Mayor") — el elemento memorable del tablero de ventas */
+  .ledger-strip {
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--blue);
+    border-radius: 6px;
+  }
+
+  /* Badges semánticos con contraste WCAG AA verificado (> 6:1 en claro y oscuro) */
+  .badge-amber {
+    background-color: #FEF3C7;
+    color: #78350F;
+    border: 1px solid rgba(180, 83, 9, 0.25);
+  }
+  .dark .badge-amber {
+    background-color: rgba(120, 53, 15, 0.55);
+    color: #FDE68A;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+  }
+
+  .badge-emerald {
+    background-color: #D1FAE5;
+    color: #065F46;
+    border: 1px solid rgba(5, 150, 105, 0.25);
+  }
+  .dark .badge-emerald {
+    background-color: rgba(6, 78, 59, 0.6);
+    color: #6EE7B7;
+    border: 1px solid rgba(52, 211, 153, 0.3);
+  }
+
+  .badge-rose {
+    background-color: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid rgba(220, 38, 38, 0.25);
+  }
+  .dark .badge-rose {
+    background-color: rgba(127, 29, 29, 0.6);
+    color: #FCA5A5;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+  }
+
+  .animate-overlay-in {
+    animation: mefisto-overlay-in var(--motion-base) ease-out both;
+  }
+
+  .animate-modal-in {
+    animation: mefisto-modal-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .animate-pop {
+    animation: mefisto-pop 180ms cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  }
+
+  /* Presión táctil a 0ms: respuesta inmediata al tocar en celular o hacer clic */
+  .btn-press {
+    touch-action: manipulation;
+    transition:
+      transform var(--motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
+      background-color var(--motion-fast) ease-out,
+      border-color var(--motion-fast) ease-out;
+  }
+  .btn-press:active {
+    transform: scale(0.98);
+    transition-duration: 0ms;
+  }
+
+  /* Botón de WhatsApp sin pulso infinito: sobrio en reposo, vivo al interactuar */
+  .btn-whatsapp {
+    background-color: var(--whatsapp);
+    color: #ffffff;
+    touch-action: manipulation;
+    transition:
+      background-color var(--motion-fast) ease-out,
+      transform var(--motion-fast) ease-out;
+  }
+  .btn-whatsapp:hover {
+    background-color: var(--whatsapp-hover);
+  }
+  .btn-whatsapp:active {
+    background-color: var(--whatsapp-active);
+    transform: scale(0.98);
+    transition-duration: 0ms;
+  }
+
+  /* Acciones secundarias visibles al pasar el mouse o enfocar con teclado */
+  .reveal-on-hover {
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast) ease-out,
+      color var(--motion-fast) ease-out,
+      background-color var(--motion-fast) ease-out;
+  }
+  .group:hover .reveal-on-hover,
+  .group:focus-within .reveal-on-hover,
+  .reveal-on-hover:focus-visible {
+    opacity: 1;
+  }
+}
+
+@keyframes mefisto-overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes mefisto-modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+@keyframes mefisto-pop {
+  0%   { transform: scale(0.8); opacity: 0; }
+  70%  { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+@keyframes mefisto-chart-grow-x {
+  from { transform: scaleX(0); opacity: 0.4; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes mefisto-chart-grow-y {
+  from { transform: scaleY(0); opacity: 0.4; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes mefisto-card-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mefisto-stroke-draw {
+  from { stroke-dashoffset: var(--dash-len, 300); }
+  to   { stroke-dashoffset: 0; }
+}
+
+.animate-chart-bar-x {
+  transform-origin: left center;
+  animation: mefisto-chart-grow-x 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-chart-bar-y {
+  transform-origin: center bottom;
+  animation: mefisto-chart-grow-y 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-enter {
+  animation: mefisto-card-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-stroke-draw {
+  animation: mefisto-stroke-draw 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Desactivar transiciones al cambiar el tema para evitar destellos desparejos */
+[data-theme-switching] * {
+  transition: none !important;
+}
+
+/* Foco de teclado siempre visible (WCAG 2.4.7 / 2.4.11) */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

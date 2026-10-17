@@ -12,17 +12,11 @@
 ```powershell
 cd "C:\Users\joata\Escritorio\Proyectos\Mefisto CRM"
 git pull
-herdr tab list --workspace w5          # el tab del proyecto es "mefisto-crm" (w5:t5)
-herdr agent list                       # mefisto-backend y mefisto-frontend deberían estar
+orca status --json                       # verificar runtime de Orca
+orca tab list --json                     # listar pestañas del navegador de Orca
 ```
 
-Si los agentes no están (Herdr los perdió), se levantan de nuevo:
-
-```powershell
-herdr pane split --current --direction right --cwd "$PWD" --no-focus
-herdr agent start mefisto-backend --kind agy --pane <pane-id>
-herdr agent start mefisto-frontend --kind agy --pane <pane-id>
-```
+Los agentes se gestionan dentro del entorno de Orca.
 
 Después: leer `AGENTS.md` (contrato de trabajo) y `QA_REPORT.md` (estado real y bugs).
 
@@ -104,47 +98,26 @@ Para actualizar uno: bajar el crudo de
 y commitear `chore(agents): actualizar <archivo>`.
 
 **El motor de los agentes es `agy` (Antigravity CLI), que corre Gemini.** Para Gemini el
-comando es `agy`. La skill de Herdr tiene `gemini` como kind pero acá nunca se usó: `agy` es el
-que anda y el que ya tiene la sesión iniciada.
+comando es `agy`.
 
 ---
 
-## 5. Orquestación con Herdr
+## 5. Orquestación con Orca
 
-Herdr es el multiplexer: los agentes viven en panes y se manejan por CLI/socket.
+Orca es el entorno de orquestación y desarrollo: provee terminales integradas, gestión de worktrees y navegador nativo con herramientas de automatización.
 
-**Estado al momento de escribir esto** (puede cambiar: `herdr workspace list`):
-
-```
-workspace  w5  "Mefisto CRM"   ← el del proyecto
-tab        w5:t5  "mefisto-crm" ← los agentes
-  pane w5:p6  mefisto-backend   (agy, idle)
-  pane w5:p7  mefisto-frontend  (agy, idle)
-```
-
-Comandos:
+Comandos de Orca:
 
 ```powershell
-herdr agent prompt <nombre> "<instrucción>" --wait --timeout 300000
-herdr agent read <nombre> --source recent-unwrapped --lines 40
-herdr agent get <nombre>          # estado: idle / working / blocked / done
-herdr pane run <pane-id> "comando"
-herdr pane read <pane-id> --source recent-unwrapped --lines 120
+orca status --json                        # estado del runtime y capacidades
+orca tab list --json                      # listar pestañas del navegador de Orca
+orca goto --url "http://127.0.0.1:5173/"  # navegar a URL
+orca snapshot                             # árbol de accesibilidad del DOM
+orca click --element <ref>                # clic en elemento
+orca fill --element <ref> --value "<val>" # completar input
+orca eval --expression "<js>"             # ejecutar JavaScript
+orca terminal list --json                 # terminales activas
 ```
-
-**Trampas que ya se Pagaron:**
-
-1. **Siempre `--wait`.** Sin él el prompt se pierde en silencio (no hay actividad observable).
-2. **`--wait` devuelve `done` antes de que el agente termine** si el agente ya estaba working.
-   Trackea estado de vida, no el turno. Si llega `done` y el `git diff` está vacío: **no pasó
-   nada todavía**, hay que `agent read` y `agent wait` de nuevo.
-3. **Nunca correr `herdr` pelado** (lanza el TUI). Para descubrir, `herdr --help` y `herdr <grupo>`.
-4. **Los IDs se leen del JSON de respuesta**, nunca se calculan.
-5. `idle` y `done` = listo para input. `blocked` = está pidiendo aprobación (preguntarle al
-   usuario, no contestar solo). `unknown` = presente pero no clasificado; no es "terminó".
-6. La skill de Herdr está en `~/.agents/skills/herdr/SKILL.md`; también `herdr --skill`.
-
-Docs: https://herdr.dev/docs · para agentes: https://herdr.dev/agent-guide.md · https://herdr.dev/llms.txt
 
 ---
 
@@ -225,9 +198,8 @@ en la prosa. Si se toca ese archivo, no reintroducirlos.
 - Repo: https://github.com/joaquin-tabarcache/mefisto-crm
 
 **Herramientas:**
-- Herdr: https://herdr.dev/ · docs https://herdr.dev/docs ·
-  guía para agentes https://herdr.dev/agent-guide.md · https://herdr.dev/llms.txt
-- Skill de herdr instalada con: `npx skills add herdrdev/herdr --skill herdr -g -y`
+- Orca: entorno de desarrollo con soporte para worktrees, navegador integrado y automatización.
+- Antigravity CLI (`agy`): motor para agentes.
 
 ---
 
@@ -237,8 +209,6 @@ en la prosa. Si se toca ese archivo, no reintroducirlos.
 2. **Particles** — reintentable con el guard de dimensiones (ver §8).
 3. **Sin tests automatizados** — esperable en demo vanilla; `ARCHITECTURE.md` ya exige contract
    tests cuando exista API real.
-4. Los agentes quedan `idle` en `w5:p5`; si Herdr los levanta como panes sin nombre,
-   `herdr agent rename <pane-id> mefisto-frontend`.
 
 ---
 
