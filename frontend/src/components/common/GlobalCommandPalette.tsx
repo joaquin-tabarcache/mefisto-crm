@@ -25,6 +25,8 @@ import {
   Building2,
   Briefcase,
   RefreshCw,
+  Package,
+  RotateCcw,
 } from 'lucide-react';
 
 interface GlobalCommandPaletteProps {
@@ -38,9 +40,11 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({ open
     deals,
     accounts,
     tasks,
+    products,
     activeUser,
     theme,
     toggleTheme,
+    resetToDefaults,
   } = useCrmStore();
 
   useEffect(() => {
@@ -75,8 +79,8 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({ open
         Búsqueda rápida y navegación
       </h2>
       <Command className="rounded-md border-0">
-        <CommandInput placeholder="Buscar negocio, empresa, tarea o ir a una sección..." autoFocus />
-        <CommandList className="max-h-[360px] p-2">
+        <CommandInput placeholder="Buscar negocio, empresa, producto o ir a una sección..." autoFocus />
+        <CommandList className="max-h-[380px] p-2">
           <CommandEmpty>No se encontraron resultados para tu búsqueda.</CommandEmpty>
 
           <CommandGroup heading="Secciones principales">
@@ -87,6 +91,10 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({ open
             <CommandItem onSelect={() => runAction(() => navigate('/ventas'))} className="gap-2.5 py-2">
               <Kanban size={15} className="text-[var(--blue)]" />
               <span>Ventas — Embudo comercial</span>
+            </CommandItem>
+            <CommandItem onSelect={() => runAction(() => navigate('/catalogo'))} className="gap-2.5 py-2">
+              <Package size={15} className="text-[var(--blue)]" />
+              <span>Catálogo — Lista de precios USD/ARS</span>
             </CommandItem>
             {isManager && (
               <CommandItem onSelect={() => runAction(() => navigate('/equipo'))} className="gap-2.5 py-2">
@@ -129,6 +137,28 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({ open
                 </div>
                 <span className="text-xs font-display font-bold text-[var(--ink)] tabular-nums ml-2 shrink-0">
                   {formatCurrency(deal.value, deal.currency || 'USD')}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          <CommandGroup heading="Catálogo bimonetario (USD / ARS)">
+            {products.slice(0, 6).map((prod) => (
+              <CommandItem
+                key={prod.id}
+                value={`producto catalogo ${prod.sku} ${prod.name} ${prod.category}`}
+                onSelect={() => runAction(() => navigate('/catalogo'))}
+                className="justify-between py-2"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <Package size={14} className="text-[var(--blue)] shrink-0" />
+                  <span className="font-mono text-[11px] text-[var(--muted)] shrink-0">{prod.sku}</span>
+                  <span className="truncate font-medium">{prod.name}</span>
+                </div>
+                <span className="text-xs font-display font-bold text-[var(--ink)] tabular-nums ml-2 shrink-0">
+                  {formatCurrency(prod.price, prod.currency)}
                 </span>
               </CommandItem>
             ))}
@@ -188,6 +218,20 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({ open
             >
               <CheckSquare size={14} className="text-[var(--muted)]" />
               <span>Ver tareas pendientes ({tasks.filter((t) => !t.completed).length})</span>
+            </CommandItem>
+            <CommandItem
+              value="restablecer reiniciar datos ejemplo demo factory reset"
+              onSelect={() =>
+                runAction(() => {
+                  void resetToDefaults().then(() => {
+                    toast.success('Datos de ejemplo restablecidos correctamente');
+                  });
+                })
+              }
+              className="gap-2.5 py-2"
+            >
+              <RotateCcw size={14} className="text-rose-600 dark:text-rose-400" />
+              <span>Restablecer datos de ejemplo (Demo)</span>
             </CommandItem>
           </CommandGroup>
         </CommandList>

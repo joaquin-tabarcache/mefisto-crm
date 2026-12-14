@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { NumericFormat } from 'react-number-format';
@@ -34,6 +34,10 @@ interface NewDealModalProps {
   defaultRepId?: string;
 }
 
+function getDefaultCloseDate(): string {
+  return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+}
+
 export const NewDealModal: React.FC<NewDealModalProps> = ({
   isOpen,
   onClose,
@@ -44,6 +48,7 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
   defaultStageId,
   defaultRepId,
 }) => {
+  const [defaultCloseDate] = useState<string>(getDefaultCloseDate);
   const [showMoreFields, setShowMoreFields] = useState(false);
   const [isQuickCreatingAccount, setIsQuickCreatingAccount] = useState(false);
   const [newCompanyName, setNewCompanyName] = useState('');
@@ -53,7 +58,6 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
     register,
     handleSubmit,
     control,
-    watch,
     reset,
     setValue,
     formState: { errors, isSubmitting },
@@ -67,7 +71,7 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
       stageId: defaultStageId || stages[0]?.id || '',
       assignedToId: defaultRepId || users[0]?.id || '',
       priority: 'medium',
-      expectedCloseDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      expectedCloseDate: defaultCloseDate,
     },
   });
 
@@ -89,9 +93,9 @@ export const NewDealModal: React.FC<NewDealModalProps> = ({
     if (defaultRepId) setValue('assignedToId', defaultRepId);
   }, [isOpen, defaultStageId, defaultRepId, setValue]);
 
-  const watchedTitle = watch('title');
-  const watchedValue = watch('value');
-  const currency = watch('currency');
+  const watchedTitle = useWatch({ control, name: 'title' });
+  const watchedValue = useWatch({ control, name: 'value' });
+  const currency = useWatch({ control, name: 'currency' }) || 'USD';
 
   useEffect(() => {
     if (!isOpen) return;

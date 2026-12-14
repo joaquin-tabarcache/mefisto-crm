@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Modal } from '../common/Modal';
 import { isValidArgentinePhone, formatArgentinePhoneNumber } from '../../utils/phoneUtils';
+import { Contact } from '../../types/crm';
 
 const newContactSchema = z.object({
   name: z.string().trim().min(2, 'Ingresá el nombre y apellido del contacto (mínimo 2 caracteres).'),
@@ -30,6 +31,7 @@ interface NewContactModalProps {
   onClose: () => void;
   onSubmit: (data: NewContactFormData) => void;
   accountName?: string;
+  initialContact?: Contact | null;
 }
 
 export const NewContactModal: React.FC<NewContactModalProps> = ({
@@ -37,6 +39,7 @@ export const NewContactModal: React.FC<NewContactModalProps> = ({
   onClose,
   onSubmit,
   accountName,
+  initialContact = null,
 }) => {
   const {
     register,
@@ -55,6 +58,27 @@ export const NewContactModal: React.FC<NewContactModalProps> = ({
     },
   });
 
+  useEffect(() => {
+    if (!open) return;
+    if (initialContact) {
+      reset({
+        name: initialContact.name,
+        role: initialContact.role,
+        email: initialContact.email || '',
+        phone: initialContact.phone || '',
+        decisionRole: initialContact.decisionRole,
+      });
+    } else {
+      reset({
+        name: '',
+        role: 'Ejecutivo de Área',
+        email: '',
+        phone: '',
+        decisionRole: 'champion',
+      });
+    }
+  }, [open, initialContact, reset]);
+
   const handleFormSubmit = (data: NewContactFormData) => {
     onSubmit(data);
     reset();
@@ -70,10 +94,14 @@ export const NewContactModal: React.FC<NewContactModalProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
         <div>
           <h2 id="new-contact-title" className="text-lg font-semibold text-[var(--ink)]">
-            Nuevo contacto {accountName ? `para ${accountName}` : ''}
+            {initialContact
+              ? `Editar contacto: ${initialContact.name}`
+              : `Nuevo contacto ${accountName ? `para ${accountName}` : ''}`}
           </h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Agregá una persona de contacto clave para llamadas, correos y WhatsApp.
+            {initialContact
+              ? 'Actualizá los datos de comunicación y rol de decisión.'
+              : 'Agregá una persona de contacto clave para llamadas, correos y WhatsApp.'}
           </p>
         </div>
         <button
@@ -190,7 +218,7 @@ export const NewContactModal: React.FC<NewContactModalProps> = ({
             disabled={isSubmitting}
             className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition active:scale-98 shadow-sm"
           >
-            Guardar contacto
+            {initialContact ? 'Guardar cambios' : 'Guardar contacto'}
           </button>
         </div>
       </form>

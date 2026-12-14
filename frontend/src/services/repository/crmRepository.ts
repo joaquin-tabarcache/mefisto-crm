@@ -9,6 +9,7 @@ import type {
   SalesTask,
   ObjectionPlaybook,
   CommunicationTemplate,
+  Product,
   CrmDatabaseBackup,
 } from '../../types/schemas';
 
@@ -55,6 +56,12 @@ export interface CrmRepository {
   // --- Interactions ---
   getInteractions(tenantId?: string, accountId?: string, dealId?: string): Promise<Interaction[]>;
   saveInteraction(interaction: Interaction): Promise<Interaction>;
+  deleteInteraction(id: string): Promise<void>;
+
+  // --- Products (Bimonetary Catalog) ---
+  getProducts(tenantId?: string): Promise<Product[]>;
+  saveProduct(product: Product): Promise<Product>;
+  deleteProduct(id: string): Promise<void>;
 
   // --- Playbooks & Templates ---
   getPlaybooks(): Promise<ObjectionPlaybook[]>;

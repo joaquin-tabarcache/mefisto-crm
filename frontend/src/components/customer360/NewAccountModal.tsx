@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { NumericFormat } from 'react-number-format';
 import { Modal } from '../common/Modal';
 import { validateCuit, formatCuit } from '../../utils/cuitValidator';
-import { User } from '../../types/crm';
+import { Account, User } from '../../types/crm';
 
 const newAccountSchema = z.object({
   name: z.string().trim().min(2, 'Ingresá el nombre o razón social de la empresa (mínimo 2 caracteres).'),
@@ -36,6 +36,7 @@ interface NewAccountModalProps {
   onClose: () => void;
   onSubmit: (data: NewAccountFormData) => void;
   users: User[];
+  initialAccount?: Account | null;
 }
 
 const PROVINCIAS_ARG = [
@@ -69,6 +70,7 @@ export const NewAccountModal: React.FC<NewAccountModalProps> = ({
   onClose,
   onSubmit,
   users,
+  initialAccount = null,
 }) => {
   const {
     register,
@@ -91,6 +93,33 @@ export const NewAccountModal: React.FC<NewAccountModalProps> = ({
     },
   });
 
+  useEffect(() => {
+    if (!open) return;
+    if (initialAccount) {
+      reset({
+        name: initialAccount.name,
+        cuit: initialAccount.cuit || '',
+        industry: initialAccount.industry,
+        tier: initialAccount.tier,
+        province: initialAccount.province || 'Buenos Aires',
+        employeeCount: Math.max(1, initialAccount.employeeCount || 1),
+        annualRevenue: initialAccount.annualRevenue || 0,
+        assignedRepId: initialAccount.assignedRepId || users[0]?.id || '',
+      });
+    } else {
+      reset({
+        name: '',
+        cuit: '',
+        industry: 'Servicios Corporativos',
+        tier: 'Mid-Market',
+        province: 'Buenos Aires',
+        employeeCount: 50,
+        annualRevenue: 15000000,
+        assignedRepId: users[0]?.id || '',
+      });
+    }
+  }, [open, initialAccount, users, reset]);
+
   const handleFormSubmit = (data: NewAccountFormData) => {
     onSubmit(data);
     reset();
@@ -106,10 +135,12 @@ export const NewAccountModal: React.FC<NewAccountModalProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
         <div>
           <h2 id="new-account-title" className="text-lg font-semibold text-[var(--ink)]">
-            Nueva cuenta de cliente
+            {initialAccount ? `Editar cuenta: ${initialAccount.name}` : 'Nueva cuenta de cliente'}
           </h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Registrá la empresa en el directorio comercial con datos fiscales y de contacto.
+            {initialAccount
+              ? 'Actualizá los datos comerciales, fiscales y responsable asignado.'
+              : 'Registrá la empresa en el directorio comercial con datos fiscales y de contacto.'}
           </p>
         </div>
         <button
@@ -285,7 +316,7 @@ export const NewAccountModal: React.FC<NewAccountModalProps> = ({
             disabled={isSubmitting}
             className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition active:scale-98 shadow-sm"
           >
-            Guardar cuenta
+            {initialAccount ? 'Guardar cambios' : 'Guardar cuenta'}
           </button>
         </div>
       </form>

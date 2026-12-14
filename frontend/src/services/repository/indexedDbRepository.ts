@@ -11,6 +11,7 @@ import {
   SalesTaskSchema,
   ObjectionPlaybookSchema,
   CommunicationTemplateSchema,
+  ProductSchema,
   CrmDatabaseBackupSchema,
   type Tenant,
   type User,
@@ -22,6 +23,7 @@ import {
   type SalesTask,
   type ObjectionPlaybook,
   type CommunicationTemplate,
+  type Product,
   type CrmDatabaseBackup,
 } from '../../types/schemas';
 
@@ -278,6 +280,31 @@ export class IndexedDbCrmRepository implements CrmRepository {
     return validated;
   }
 
+  async deleteInteraction(id: string): Promise<void> {
+    await this.ensureReady();
+    await db.interactions.delete(id);
+  }
+
+  // --- Products ---
+  async getProducts(tenantId?: string): Promise<Product[]> {
+    await this.ensureReady();
+    const targetTenantId = tenantId || (await this.getActiveTenant()).id;
+    const rows = await db.products.where('tenantId').equals(targetTenantId).toArray();
+    return rows.map((r) => ProductSchema.parse(r));
+  }
+
+  async saveProduct(product: Product): Promise<Product> {
+    await this.ensureReady();
+    const validated = ProductSchema.parse(product);
+    await db.products.put(validated);
+    return validated;
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    await this.ensureReady();
+    await db.products.delete(id);
+  }
+
   // --- Playbooks & Templates ---
   async getPlaybooks(): Promise<ObjectionPlaybook[]> {
     await this.ensureReady();
@@ -298,7 +325,7 @@ export class IndexedDbCrmRepository implements CrmRepository {
     const activeUser = await this.getActiveUser();
 
     const backup = {
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       activeTenantId: activeTenant.id,
       activeUserId: activeUser.id,
@@ -312,6 +339,7 @@ export class IndexedDbCrmRepository implements CrmRepository {
       tasks: await db.tasks.toArray(),
       playbooks: await this.getPlaybooks(),
       templates: await this.getTemplates(),
+      products: await db.products.toArray(),
     };
 
     return CrmDatabaseBackupSchema.parse(backup);
@@ -332,6 +360,7 @@ export class IndexedDbCrmRepository implements CrmRepository {
       db.tasks,
       db.playbooks,
       db.templates,
+      db.products,
       db.meta,
     ], async () => {
       await db.tenants.clear();
@@ -355,6 +384,11 @@ export class IndexedDbCrmRepository implements CrmRepository {
       await db.tasks.bulkPut(validated.tasks);
       await db.playbooks.bulkPut(validated.playbooks);
       await db.templates.bulkPut(validated.templates);
+
+      if (validated.products) {
+        await db.products.clear();
+        await db.products.bulkPut(validated.products);
+      }
 
       await db.meta.put({ key: 'active_tenant_id', value: validated.activeTenantId });
       await db.meta.put({ key: 'active_user_id', value: validated.activeUserId });

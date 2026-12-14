@@ -30,6 +30,7 @@ function bnaDolarScraperPlugin(): Plugin {
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           Accept: 'text/html,application/xhtml+xml',
         },
+        signal: AbortSignal.timeout(4500),
       });
 
       if (response.ok) {
@@ -69,8 +70,11 @@ function bnaDolarScraperPlugin(): Plugin {
 
     // 2. Fallback desde el servidor a DolarApi (Oficial BNA)
     try {
-      const apiRes = await fetch('https://dolarapi.com/v1/dolares/oficial');
-      if (apiRes.ok) {
+      const apiRes = await fetch('https://dolarapi.com/v1/dolares/oficial', {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (apiRes.ok && (apiRes.headers.get('content-type') || '').includes('application/json')) {
         const data = (await apiRes.json()) as {
           compra?: number;
           venta?: number;
@@ -87,6 +91,37 @@ function bnaDolarScraperPlugin(): Plugin {
               source: 'dolarapi',
               sourceLabel: 'Banco Nación (Oficial)',
               fechaActualizacion: data.fechaActualizacion || new Date().toISOString(),
+            })
+          );
+          return;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // 3. Tercer respaldo: Bluelytics API
+    try {
+      const blueRes = await fetch('https://api.bluelytics.com.ar/v2/latest', {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (blueRes.ok && (blueRes.headers.get('content-type') || '').includes('application/json')) {
+        const data = (await blueRes.json()) as {
+          oficial?: { value_buy?: number; value_sell?: number };
+          last_update?: string;
+        };
+        if (data?.oficial?.value_sell && Number.isFinite(data.oficial.value_sell)) {
+          res.statusCode = 200;
+          res.end(
+            JSON.stringify({
+              moneda: 'USD',
+              casa: 'oficial',
+              compra: Math.round(data.oficial.value_buy || data.oficial.value_sell - 50),
+              venta: Math.round(data.oficial.value_sell),
+              source: 'bluelytics',
+              sourceLabel: 'Banco Nación (Oficial)',
+              fechaActualizacion: data.last_update || new Date().toISOString(),
             })
           );
           return;
@@ -116,6 +151,52 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/react-router') ||
+            id.includes('/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('/@dnd-kit/')) {
+            return 'vendor-dnd';
+          }
+          if (id.includes('/@radix-ui/') || id.includes('/cmdk/') || id.includes('/sonner/')) {
+            return 'vendor-radix';
+          }
+          if (
+            id.includes('/dexie/') ||
+            id.includes('/zod/') ||
+            id.includes('/papaparse/') ||
+            id.includes('/libphonenumber-js/') ||
+            id.includes('/zustand/')
+          ) {
+            return 'vendor-data';
+          }
+          if (id.includes('/date-fns/') || id.includes('/react-day-picker/')) {
+            return 'vendor-dates';
+          }
+          if (
+            id.includes('/react-hook-form/') ||
+            id.includes('/@hookform/') ||
+            id.includes('/react-number-format/')
+          ) {
+            return 'vendor-forms';
+          }
+          if (id.includes('/lucide-react/')) {
+            return 'vendor-icons';
+          }
+          return undefined;
+        },
+      },
     },
   },
   server: {

@@ -1,0 +1,21 @@
+{
+  "name": "Mefisto CRM — Gestión Comercial para Pymes",
+  "short_name": "Mefisto CRM",
+  "description": "CRM B2B bimonetario (ARS/USD) para pymes argentinas: embudo de ventas, catálogo con Dólar BNA en vivo, presupuestos PDF y seguimiento de cuentas.",
+  "lang": "es-AR",
+  "start_url": "/ventas",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4F2EB",
+  "theme_color": "#1D2CE0",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='84' fill='%231D2CE0'/><text x='50%25' y='67%25' font-size='310' font-weight='700' fill='%23FFFFFF' text-anchor='middle' font-family='sans-serif'>M</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

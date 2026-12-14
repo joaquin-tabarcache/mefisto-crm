@@ -350,7 +350,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
               </div>
               <div>
                 <p className="text-sm font-semibold text-[var(--ink)]">Descargar respaldo completo (JSON)</p>
-                <p className="text-xs text-[var(--muted)]">Guarda todas las empresas, negocios, tareas y contactos</p>
+                <p className="text-xs text-[var(--muted)]">Guarda todas las empresas, negocios, catálogo, tareas y contactos</p>
               </div>
             </div>
           </button>

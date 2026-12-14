@@ -17,6 +17,7 @@ vi.mock('../services/repository', () => ({
     getInteractions: vi.fn().mockResolvedValue([]),
     getPlaybooks: vi.fn().mockResolvedValue([]),
     getTemplates: vi.fn().mockResolvedValue([]),
+    getProducts: vi.fn().mockResolvedValue([]),
   },
 }));
 

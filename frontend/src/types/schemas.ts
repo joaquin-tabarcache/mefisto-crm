@@ -204,6 +204,24 @@ export const EmployeeCapacityMetricsSchema = z.object({
 });
 export type EmployeeCapacityMetrics = z.infer<typeof EmployeeCapacityMetricsSchema>;
 
+export const ProductIvaRateSchema = z.union([z.literal(21), z.literal(10.5), z.literal(0)]);
+export type ProductIvaRate = z.infer<typeof ProductIvaRateSchema>;
+
+export const ProductSchema = z.object({
+  id: z.string().min(1),
+  tenantId: z.string().min(1),
+  sku: z.string().min(1),
+  name: z.string().min(1),
+  category: z.string().min(1),
+  unit: z.string().min(1).default('Unidad'),
+  price: z.number().nonnegative(),
+  currency: z.enum(['USD', 'ARS']).default('USD'),
+  ivaRate: ProductIvaRateSchema.default(21),
+  active: z.boolean().default(true),
+  description: z.string().optional(),
+});
+export type Product = z.infer<typeof ProductSchema>;
+
 /** Schema for full database export & import with migrations */
 export const CrmDatabaseBackupSchema = z.object({
   version: z.number().int().positive(),
@@ -220,5 +238,6 @@ export const CrmDatabaseBackupSchema = z.object({
   tasks: z.array(SalesTaskSchema),
   playbooks: z.array(ObjectionPlaybookSchema),
   templates: z.array(CommunicationTemplateSchema),
+  products: z.array(ProductSchema).optional(),
 });
 export type CrmDatabaseBackup = z.infer<typeof CrmDatabaseBackupSchema>;

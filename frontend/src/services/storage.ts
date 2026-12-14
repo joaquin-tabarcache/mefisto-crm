@@ -1,12 +1,11 @@
 /**
  * Mefisto CRM - Adapter de compatibilidad para CRMStorageService
- * 
- * Reemplazado por Zustand (`useCrmStore`) e IndexedDB (`crmRepo`).
- * No utiliza `localStorage` para entidades de dominio (negocios, contactos, etc.).
- * Mantiene la firma para compatibilidad regresiva en lo que se migran los componentes.
+ *
+ * Delega 100% en Zustand (`useCrmStore`) e IndexedDB (`crmRepo`).
+ * Genera IDs únicos monotónicos consistentes entre la respuesta síncrona y la persistencia.
  */
 
-import { useCrmStore } from '../store/crmStore';
+import { useCrmStore, createEntityId } from '../store/crmStore';
 import type {
   Tenant,
   User,
@@ -18,6 +17,7 @@ import type {
   SalesTask,
   ObjectionPlaybook,
   CommunicationTemplate,
+  Product,
   EmployeeCapacityMetrics,
 } from '../types/crm';
 import {
@@ -31,6 +31,7 @@ import {
   INITIAL_TASKS,
   INITIAL_PLAYBOOKS,
   INITIAL_TEMPLATES,
+  INITIAL_PRODUCTS,
 } from './mockData';
 
 class CRMStorageService {
@@ -95,11 +96,19 @@ class CRMStorageService {
     const tenant = this.getActiveTenant();
     const newAccount: Account = {
       ...account,
-      id: `acc-${Date.now()}`,
+      id: createEntityId('acc'),
       tenantId: tenant.id,
     };
-    void useCrmStore.getState().addAccount(account);
+    void useCrmStore.getState().saveAccount(newAccount);
     return newAccount;
+  }
+
+  public saveAccount(account: Account): void {
+    void useCrmStore.getState().saveAccount(account);
+  }
+
+  public deleteAccount(id: string): void {
+    void useCrmStore.getState().deleteAccount(id);
   }
 
   // --- Contacts ---
@@ -114,11 +123,19 @@ class CRMStorageService {
     const tenant = this.getActiveTenant();
     const newContact: Contact = {
       ...contact,
-      id: `cnt-${Date.now()}`,
+      id: createEntityId('cnt'),
       tenantId: tenant.id,
     };
-    void useCrmStore.getState().addContact(contact);
+    void useCrmStore.getState().saveContact(newContact);
     return newContact;
+  }
+
+  public saveContact(contact: Contact): void {
+    void useCrmStore.getState().saveContact(contact);
+  }
+
+  public deleteContact(id: string): void {
+    void useCrmStore.getState().deleteContact(id);
   }
 
   // --- Deals ---
@@ -137,18 +154,35 @@ class CRMStorageService {
     const tenant = this.getActiveTenant();
     const stages = this.getStages();
     const stage = stages.find((s) => s.id === deal.stageId) || stages[0];
+    const contacts = this.getContacts().filter((c) => c.accountId === deal.accountId);
+    const hasDecisionMaker = contacts.some((c) => c.decisionRole === 'decision_maker');
+    const hasChampion = contacts.some((c) => c.decisionRole === 'champion');
+
+    let baseProb = Math.round((stage?.winProbability || 0.2) * 100);
+    if (stage?.winProbability !== 1.0 && stage?.winProbability !== 0.0) {
+      if (hasDecisionMaker) baseProb = Math.min(95, baseProb + 8);
+      if (hasChampion) baseProb = Math.min(95, baseProb + 5);
+    }
 
     const newDeal: Deal = {
       ...deal,
-      id: `deal-${Date.now()}`,
+      id: createEntityId('deal'),
       tenantId: tenant.id,
       daysInStage: 0,
-      calculatedProbability: Math.round(stage.winProbability * 100),
+      calculatedProbability: baseProb,
       currency: deal.currency || 'USD',
     };
 
-    void useCrmStore.getState().addDeal(deal);
+    void useCrmStore.getState().saveDeal(newDeal);
     return newDeal;
+  }
+
+  public saveDeal(deal: Deal): void {
+    void useCrmStore.getState().saveDeal(deal);
+  }
+
+  public deleteDeal(id: string): void {
+    void useCrmStore.getState().deleteDeal(id);
   }
 
   // --- Interactions ---
@@ -163,12 +197,16 @@ class CRMStorageService {
     const tenant = this.getActiveTenant();
     const newInt: Interaction = {
       ...interaction,
-      id: `int-${Date.now()}`,
+      id: createEntityId('int'),
       tenantId: tenant.id,
       createdAt: new Date().toISOString(),
     };
-    void useCrmStore.getState().addInteraction(interaction);
+    void useCrmStore.getState().saveInteraction(newInt);
     return newInt;
+  }
+
+  public deleteInteraction(id: string): void {
+    void useCrmStore.getState().deleteInteraction(id);
   }
 
   // --- Tasks ---
@@ -187,11 +225,46 @@ class CRMStorageService {
     const tenant = this.getActiveTenant();
     const newTask: SalesTask = {
       ...task,
-      id: `task-${Date.now()}`,
+      id: createEntityId('task'),
       tenantId: tenant.id,
     };
-    void useCrmStore.getState().addTask(task);
+    void useCrmStore.getState().saveTask(newTask);
     return newTask;
+  }
+
+  public saveTask(task: SalesTask): void {
+    void useCrmStore.getState().saveTask(task);
+  }
+
+  public deleteTask(id: string): void {
+    void useCrmStore.getState().deleteTask(id);
+  }
+
+  // --- Products (Bimonetary Catalog) ---
+  public getProducts(): Product[] {
+    const list = useCrmStore.getState().products;
+    const tenant = this.getActiveTenant();
+    if (list.length > 0) return list;
+    return INITIAL_PRODUCTS.filter((p) => p.tenantId === tenant.id);
+  }
+
+  public addProduct(product: Omit<Product, 'id' | 'tenantId'>): Product {
+    const tenant = this.getActiveTenant();
+    const newProduct: Product = {
+      ...product,
+      id: createEntityId('prd'),
+      tenantId: tenant.id,
+    };
+    void useCrmStore.getState().saveProduct(newProduct);
+    return newProduct;
+  }
+
+  public saveProduct(product: Product): void {
+    void useCrmStore.getState().saveProduct(product);
+  }
+
+  public deleteProduct(id: string): void {
+    void useCrmStore.getState().deleteProduct(id);
   }
 
   // --- Playbooks & Templates ---

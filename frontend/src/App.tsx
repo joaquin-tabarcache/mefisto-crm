@@ -1,5 +1,5 @@
 import React, { useEffect, Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Header } from './components/common/Header';
 import { Navigation } from './components/common/Navigation';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
@@ -27,8 +27,12 @@ const PlaybookView = lazy(() =>
 const TasksView = lazy(() =>
   import('./components/tasks/TasksView').then((m) => ({ default: m.TasksView }))
 );
+const CatalogView = lazy(() =>
+  import('./components/catalog/CatalogView').then((m) => ({ default: m.CatalogView }))
+);
 
 export const App: React.FC = () => {
+  const location = useLocation();
   const {
     isInitialized,
     isLoading,
@@ -86,25 +90,28 @@ export const App: React.FC = () => {
             </div>
           }
         >
-          <Routes>
-            <Route path="/" element={<Navigate to="/ventas" replace />} />
-            <Route path="/hoy" element={<TodayView />} />
-            <Route path="/ventas" element={<PipelineView />} />
-            <Route path="/cuentas" element={<Customer360View />} />
-            <Route path="/cuentas/:id" element={<Customer360View />} />
-            <Route path="/guias" element={<PlaybookView />} />
-            <Route path="/tareas" element={<TasksView />} />
-            <Route
-              path="/equipo"
-              element={
-                <ProtectedRoute allowedRoles={['director', 'manager', 'admin']}>
-                  <CapacityManagerView />
-                </ProtectedRoute>
-              }
-            />
-            {/* Fallback to /ventas */}
-            <Route path="*" element={<Navigate to="/ventas" replace />} />
-          </Routes>
+          <div key={location.pathname} className="animate-view-enter flex-1 flex flex-col">
+            <Routes>
+              <Route path="/" element={<Navigate to="/ventas" replace />} />
+              <Route path="/hoy" element={<TodayView />} />
+              <Route path="/ventas" element={<PipelineView />} />
+              <Route path="/cuentas" element={<Customer360View />} />
+              <Route path="/cuentas/:id" element={<Customer360View />} />
+              <Route path="/catalogo" element={<CatalogView />} />
+              <Route path="/guias" element={<PlaybookView />} />
+              <Route path="/tareas" element={<TasksView />} />
+              <Route
+                path="/equipo"
+                element={
+                  <ProtectedRoute allowedRoles={['director', 'manager', 'admin']}>
+                    <CapacityManagerView />
+                  </ProtectedRoute>
+                }
+              />
+              {/* Fallback to /ventas */}
+              <Route path="*" element={<Navigate to="/ventas" replace />} />
+            </Routes>
+          </div>
         </Suspense>
       </main>
 

@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Modal } from '../common/Modal';
 import { DatePicker } from '../ui/date-picker';
-import { Deal } from '../../types/crm';
+import { Deal, SalesTask } from '../../types/crm';
 
 const newTaskSchema = z.object({
   title: z.string().trim().min(2, 'Ingresá el título o descripción de la tarea.'),
@@ -20,6 +20,7 @@ interface NewTaskModalProps {
   onClose: () => void;
   onSubmit: (data: NewTaskFormData) => void;
   deals: Deal[];
+  initialTask?: SalesTask | null;
 }
 
 export const NewTaskModal: React.FC<NewTaskModalProps> = ({
@@ -27,6 +28,7 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
   onClose,
   onSubmit,
   deals,
+  initialTask = null,
 }) => {
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -45,6 +47,25 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
       dealId: '',
     },
   });
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialTask) {
+      reset({
+        title: initialTask.title,
+        dueDate: initialTask.dueDate,
+        priority: initialTask.priority,
+        dealId: initialTask.dealId || '',
+      });
+    } else {
+      reset({
+        title: '',
+        dueDate: todayStr,
+        priority: 'high',
+        dealId: '',
+      });
+    }
+  }, [open, initialTask, todayStr, reset]);
 
   const handleFormSubmit = (data: NewTaskFormData) => {
     onSubmit(data);
@@ -66,10 +87,12 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
         <div>
           <h2 id="new-task-title" className="text-lg font-semibold text-[var(--ink)]">
-            Nueva tarea comercial
+            {initialTask ? 'Editar tarea comercial' : 'Nueva tarea comercial'}
           </h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">
-            Agendá llamadas de seguimiento, envíos de propuesta o reuniones con fecha límite.
+            {initialTask
+              ? 'Actualizá el vencimiento, prioridad o negocio asociado.'
+              : 'Agendá llamadas de seguimiento, envíos de propuesta o reuniones con fecha límite.'}
           </p>
         </div>
         <button
@@ -168,7 +191,7 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
             disabled={isSubmitting}
             className="bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2 rounded-lg text-sm font-semibold transition active:scale-98 shadow-sm"
           >
-            Guardar tarea
+            {initialTask ? 'Guardar cambios' : 'Guardar tarea'}
           </button>
         </div>
       </form>

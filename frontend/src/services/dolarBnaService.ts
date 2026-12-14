@@ -17,6 +17,45 @@ const BNA_QUOTE_STORAGE_KEY = 'mefisto_crm_bna_quote';
 /**
  * Parsea un número en formato argentino ("1.480,00" o "1480,00" o "1480.00") a float.
  */
+export type BimonetaryCurrency = 'USD' | 'ARS';
+
+/**
+ * Convierte un monto entre USD y ARS usando la cotización Venta del Dólar BNA.
+ * Mantiene redondeo limpio: enteros en ARS y hasta 2 decimales en USD (enteros si es exacto).
+ */
+export function convertBimonetaryPrice(
+  amount: number,
+  from: BimonetaryCurrency,
+  to: BimonetaryCurrency,
+  bnaSellRate: number
+): number {
+  const safeAmount = Number.isFinite(amount) && amount >= 0 ? amount : 0;
+  if (from === to) return safeAmount;
+  const safeRate = Number.isFinite(bnaSellRate) && bnaSellRate > 0 ? bnaSellRate : DEFAULT_USD_ARS_RATE;
+  if (from === 'USD' && to === 'ARS') {
+    return Math.round(safeAmount * safeRate);
+  }
+  // ARS -> USD
+  const rawUsd = safeAmount / safeRate;
+  return rawUsd >= 100 ? Math.round(rawUsd) : Math.round(rawUsd * 100) / 100;
+}
+
+/**
+ * Genera un número de presupuesto determinístico no nulo (ej. P-2026-4821) a partir del ID del negocio.
+ * Nunca devuelve P-0000 aunque el ID no contenga dígitos.
+ */
+export function generateDeterministicQuoteNumber(
+  dealId: string,
+  year: number = new Date().getFullYear()
+): string {
+  let hash = 5381;
+  for (let i = 0; i < dealId.length; i += 1) {
+    hash = ((hash << 5) + hash + dealId.charCodeAt(i)) >>> 0;
+  }
+  const sequence = (hash % 8999) + 1001; // Rango garantizado 1001..9999
+  return `P-${year}-${sequence}`;
+}
+
 export function parseArgentineRateNumber(raw: string): number {
   const cleaned = raw.trim().replace(/\s+/g, '');
   if (!cleaned) return NaN;
@@ -102,26 +141,31 @@ export function saveBnaQuote(quote: BnaDollarQuote, updateActiveRate: boolean = 
   }
 }
 
+function isJsonResponse(res: Response): boolean {
+  const contentType = res.headers?.get?.('content-type') || '';
+  return contentType.toLowerCase().includes('application/json');
+}
+
 /**
  * Obtiene en vivo el valor actual del Dólar Oficial del Banco de la Nación Argentina:
- * 1) Intenta web scraping directo de https://www.bna.com.ar/Personas vía middleware local `/api/dolar-bna`.
- * 2) Si no responde, consulta `https://dolarapi.com/v1/dolares/oficial` (pizarra oficial BNA).
+ * 1) Intenta web scraping directo de https://www.bna.com.ar/Personas vía `/api/dolar-bna`.
+ * 2) Si no responde o devuelve HTML (ej. fallback SPA), consulta `https://dolarapi.com/v1/dolares/oficial`.
  * 3) Como tercer respaldo consulta `https://api.bluelytics.com.ar/v2/latest`.
  */
 export async function fetchBnaOfficialDollar(
   updateActiveRate: boolean = true
 ): Promise<BnaDollarQuote> {
-  // 1. Intentar endpoint local de web scraping directo contra bna.com.ar/Personas
+  // 1. Intentar endpoint de web scraping directo contra bna.com.ar/Personas
   try {
     const res = await fetch('/api/dolar-bna', {
       headers: { Accept: 'application/json' },
     });
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const data = (await res.json()) as {
         compra?: number;
         venta?: number;
         fechaActualizacion?: string;
-        source?: 'bna-scraping' | 'dolarapi';
+        source?: BnaDollarQuote['source'];
         sourceLabel?: string;
       };
       if (data && Number.isFinite(data.venta) && (data.venta ?? 0) > 0) {
@@ -145,7 +189,7 @@ export async function fetchBnaOfficialDollar(
     const res = await fetch('https://dolarapi.com/v1/dolares/oficial', {
       headers: { Accept: 'application/json' },
     });
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const data = (await res.json()) as {
         compra?: number;
         venta?: number;
@@ -172,7 +216,7 @@ export async function fetchBnaOfficialDollar(
     const res = await fetch('https://api.bluelytics.com.ar/v2/latest', {
       headers: { Accept: 'application/json' },
     });
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const data = (await res.json()) as {
         oficial?: { value_buy?: number; value_sell?: number };
         last_update?: string;

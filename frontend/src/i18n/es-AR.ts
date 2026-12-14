@@ -9,6 +9,7 @@ export const ES_AR = {
     today: 'Hoy',
     sales: 'Ventas',
     accounts: 'Cuentas y contactos',
+    catalog: 'Catálogo',
     guides: 'Guías de venta',
     tasks: 'Actividades y tareas',
     team: 'Capacidad y metas',
@@ -85,6 +86,11 @@ export const ES_AR = {
     interactionsTitle: 'Historial de contactos',
     logInteraction: 'Anotar un contacto',
     newTask: 'Nueva tarea',
+  },
+  catalog: {
+    title: 'Catálogo de productos y servicios',
+    subtitle: 'Lista de precios bimonetaria (USD / ARS) sincronizada en vivo con el Dólar Oficial BNA para presupuestos rápidos.',
+    newProduct: 'Nuevo ítem',
   },
 } as const;
 

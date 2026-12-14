@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { crmStorage } from '../../services/storage';
-import { Account, Contact, User, Deal, Interaction } from '../../types/crm';
-import { formatCurrency } from '../../lib/utils';
+import React, { useMemo, useState } from 'react';
+import { useCrmStore } from '../../store/crmStore';
+import { Account, Contact } from '../../types/crm';
+import { formatCurrency, formatNumber } from '../../lib/utils';
 import { ES_AR, formatAccountTier, formatDecisionRole, pluralize } from '../../i18n/es-AR';
 import { ActionTooltip } from '../ui/tooltip';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -21,6 +21,8 @@ import {
   Paperclip,
   Download,
   Trash2,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import { toast } from '../ui/sonner';
 
@@ -39,15 +41,24 @@ const ATTACHMENTS_STORAGE_KEY = 'mefisto_account_attachments_v1';
 type DossierTab = 'resumen' | 'contactos' | 'negocios' | 'historial' | 'notas';
 
 export const Customer360View: React.FC = () => {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [interactions, setInteractions] = useState<Interaction[]>([]);
+  const {
+    accounts,
+    contacts,
+    users,
+    deals,
+    interactions,
+    activeTenant,
+    addAccount,
+    saveAccount,
+    deleteAccount,
+    addContact,
+    saveContact,
+    deleteContact,
+  } = useCrmStore();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [tierFilter, setTierFilter] = useState('all');
-  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DossierTab>('resumen');
   const [accountNotes, setAccountNotes] = useState<Record<string, string>>(() => {
     try {
@@ -66,88 +77,149 @@ export const Customer360View: React.FC = () => {
     }
   });
 
-  // Modals
-  const [isNewAccountModalOpen, setIsNewAccountModalOpen] = useState(false);
-  const [isNewContactModalOpen, setIsNewContactModalOpen] = useState(false);
+  // Modals & Edit/Delete states
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [confirmDeleteAccountId, setConfirmDeleteAccountId] = useState<string | null>(null);
+
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  const [confirmDeleteContactId, setConfirmDeleteContactId] = useState<string | null>(null);
 
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
 
-  const refresh = () => {
-    const accs = crmStorage.getAccounts();
-    setAccounts(accs);
-    setContacts(crmStorage.getContacts());
-    const usrs = crmStorage.getUsers().filter((u) => u.tenantId === crmStorage.getActiveTenant().id);
-    setUsers(usrs);
-    setDeals(crmStorage.getDeals());
-    setInteractions(crmStorage.getInteractions());
-    if (accs.length > 0 && !selectedAccount) {
-      if (id) {
-        const matching = accs.find((a) => a.id === id);
-        setSelectedAccount(matching || accs[0]);
-      } else {
-        setSelectedAccount(accs[0]);
-      }
+  const tenantUsers = useMemo(
+    () => (activeTenant ? users.filter((u) => u.tenantId === activeTenant.id) : users),
+    [users, activeTenant]
+  );
+
+  // Derive selected account cleanly without setState in useEffect
+  const selectedAccount = useMemo(() => {
+    if (accounts.length === 0) return null;
+    if (id) {
+      const byParam = accounts.find((a) => a.id === id);
+      if (byParam) return byParam;
     }
+    if (selectedAccountId) {
+      const byState = accounts.find((a) => a.id === selectedAccountId);
+      if (byState) return byState;
+    }
+    return accounts[0];
+  }, [accounts, id, selectedAccountId]);
+
+  const handleOpenCreateAccount = () => {
+    setEditingAccount(null);
+    setIsAccountModalOpen(true);
   };
 
-  useEffect(() => {
-    refresh();
-    const unsub = crmStorage.subscribe(refresh);
-    return () => unsub();
-  }, []);
-
-  useEffect(() => {
-    if (id && accounts.length > 0) {
-      const found = accounts.find((a) => a.id === id);
-      if (found) {
-        setSelectedAccount(found);
-      }
-    }
-  }, [id, accounts]);
-
-  const handleCreateAccount = (data: NewAccountFormData) => {
-    const created = crmStorage.addAccount({
-      name: data.name,
-      industry: data.industry,
-      employeeCount: Number(data.employeeCount),
-      annualRevenue: Number(data.annualRevenue),
-      tier: data.tier,
-      healthScore: 85,
-      website: `https://${data.name.toLowerCase().replace(/\s+/g, '')}.com.ar`,
-      assignedRepId: data.assignedRepId || (users[0]?.id ?? 'usr_sofia_albarracin'),
-      cuit: data.cuit,
-      province: data.province,
-    });
-
-    setIsNewAccountModalOpen(false);
-    setSelectedAccount(created);
+  const handleOpenEditAccount = (account: Account) => {
+    setEditingAccount(account);
+    setConfirmDeleteAccountId(null);
+    setIsAccountModalOpen(true);
   };
 
-  const handleCreateContact = (data: NewContactFormData) => {
+  const handleSubmitAccount = async (data: NewAccountFormData) => {
+    if (editingAccount) {
+      await saveAccount({
+        ...editingAccount,
+        name: data.name,
+        industry: data.industry,
+        employeeCount: Number(data.employeeCount),
+        annualRevenue: Number(data.annualRevenue),
+        tier: data.tier,
+        assignedRepId: data.assignedRepId || editingAccount.assignedRepId,
+        cuit: data.cuit || undefined,
+        province: data.province || undefined,
+      });
+      toast.success(`Cuenta "${data.name}" actualizada`);
+    } else {
+      const created = await addAccount({
+        name: data.name,
+        industry: data.industry,
+        employeeCount: Number(data.employeeCount),
+        annualRevenue: Number(data.annualRevenue),
+        tier: data.tier,
+        healthScore: 85,
+        website: `https://${data.name.toLowerCase().replace(/\s+/g, '')}.com.ar`,
+        assignedRepId: data.assignedRepId || (tenantUsers[0]?.id ?? 'usr_sofia_albarracin'),
+        cuit: data.cuit || undefined,
+        province: data.province || undefined,
+      });
+      setSelectedAccountId(created.id);
+      navigate(`/cuentas/${created.id}`);
+      toast.success(`Cuenta "${data.name}" creada`);
+    }
+
+    setIsAccountModalOpen(false);
+    setEditingAccount(null);
+  };
+
+  const handleConfirmDeleteAccount = async (account: Account) => {
+    await deleteAccount(account.id);
+    setConfirmDeleteAccountId(null);
+    setSelectedAccountId(null);
+    navigate('/cuentas');
+    toast.success(`Cuenta "${account.name}" eliminada`);
+  };
+
+  const handleOpenCreateContact = () => {
+    setEditingContact(null);
+    setIsContactModalOpen(true);
+  };
+
+  const handleOpenEditContact = (contact: Contact) => {
+    setEditingContact(contact);
+    setConfirmDeleteContactId(null);
+    setIsContactModalOpen(true);
+  };
+
+  const handleSubmitContact = async (data: NewContactFormData) => {
     if (!selectedAccount) return;
 
-    crmStorage.addContact({
-      accountId: selectedAccount.id,
-      name: data.name,
-      role: data.role,
-      email: data.email,
-      phone: data.phone,
-      decisionRole: data.decisionRole,
-      sentiment: 'positive',
-      lastContactDate: new Date().toISOString().split('T')[0],
-      notes: 'Contacto sumado desde la ficha de la empresa.',
-    });
+    if (editingContact) {
+      await saveContact({
+        ...editingContact,
+        name: data.name,
+        role: data.role,
+        email: data.email,
+        phone: data.phone,
+        decisionRole: data.decisionRole,
+      });
+      toast.success(`Contacto "${data.name}" actualizado`);
+    } else {
+      await addContact({
+        accountId: selectedAccount.id,
+        name: data.name,
+        role: data.role,
+        email: data.email,
+        phone: data.phone,
+        decisionRole: data.decisionRole,
+        sentiment: 'positive',
+        lastContactDate: new Date().toISOString().split('T')[0],
+        notes: 'Contacto sumado desde la ficha de la empresa.',
+      });
+      toast.success(`Contacto "${data.name}" sumado a ${selectedAccount.name}`);
+    }
 
-    setIsNewContactModalOpen(false);
+    setIsContactModalOpen(false);
+    setEditingContact(null);
+  };
+
+  const handleConfirmDeleteContact = async (contact: Contact) => {
+    await deleteContact(contact.id);
+    setConfirmDeleteContactId(null);
+    toast.success(`Contacto "${contact.name}" eliminado`);
   };
 
   const filteredAccounts = accounts.filter((a) => {
     if (tierFilter !== 'all' && a.tier !== tierFilter) return false;
     if (searchQuery) {
-      const matchName = a.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchInd = a.industry.toLowerCase().includes(searchQuery.toLowerCase());
-      if (!matchName && !matchInd) return false;
+      const q = searchQuery.toLowerCase();
+      const matchName = a.name.toLowerCase().includes(q);
+      const matchInd = a.industry.toLowerCase().includes(q);
+      const matchCuit = (a.cuit || '').toLowerCase().includes(q);
+      if (!matchName && !matchInd && !matchCuit) return false;
     }
     return true;
   });
@@ -164,14 +236,13 @@ export const Customer360View: React.FC = () => {
           <h1 className="text-2xl lg:text-3xl font-semibold text-[var(--ink)] tracking-tight">
             {ES_AR.accounts.title}
           </h1>
-          <p className="text-sm text-[var(--muted)] mt-1">
-            {ES_AR.accounts.subtitle}
-          </p>
+          <p className="text-sm text-[var(--muted)] mt-1">{ES_AR.accounts.subtitle}</p>
         </div>
 
         <button
-          onClick={() => setIsNewAccountModalOpen(true)}
-          className="flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition active:scale-98 shrink-0 cursor-pointer"
+          type="button"
+          onClick={handleOpenCreateAccount}
+          className="flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-md text-sm font-semibold shadow-xs transition active:scale-98 shrink-0 cursor-pointer"
         >
           <Plus size={16} />
           {ES_AR.accounts.newAccount}
@@ -184,10 +255,11 @@ export const Customer360View: React.FC = () => {
           <Search size={15} className="absolute left-3.5 top-3 text-[var(--muted)]" />
           <input
             type="text"
-            placeholder="Buscar empresa o rubro..."
+            placeholder="Buscar empresa, rubro o CUIT..."
+            aria-label="Buscar empresa, rubro o CUIT"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg pl-9 pr-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--blue)]"
+            className="w-full bg-[var(--card)] border border-[var(--line)] rounded-md pl-9 pr-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--blue)]"
           />
         </div>
 
@@ -197,7 +269,7 @@ export const Customer360View: React.FC = () => {
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
             aria-label="Filtrar por tamaño de empresa"
-            className="bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-xs text-[var(--ink)] font-medium focus:outline-none cursor-pointer"
+            className="bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-md text-xs text-[var(--ink)] font-medium focus:outline-none cursor-pointer"
           >
             <option value="all">Todos los tamaños</option>
             <option value="Growth">Pyme</option>
@@ -224,19 +296,22 @@ export const Customer360View: React.FC = () => {
                 <div
                   key={account.id}
                   onClick={() => {
-                    setSelectedAccount(account);
+                    setSelectedAccountId(account.id);
+                    setConfirmDeleteAccountId(null);
                     navigate(`/cuentas/${account.id}`);
                   }}
-                  className={`p-4 rounded-xl border transition cursor-pointer ${
+                  className={`p-4 rounded-md border transition cursor-pointer ${
                     isSelected
-                      ? 'bg-[var(--card)] border-[var(--blue)] ring-2 ring-[var(--blue)]/30 shadow-sm'
-                      : 'bg-[var(--card)] border-[var(--line)] hover:border-[var(--muted)] shadow-xs'
+                      ? 'bg-[var(--card)] border-[var(--blue)] ring-1 ring-[var(--blue)]/30 shadow-xs'
+                      : 'bg-[var(--card)] border-[var(--line)] hover:border-[var(--muted)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[var(--ink)] text-[15px]">{account.name}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ink)] text-[15px] truncate">
+                      {account.name}
+                    </span>
                     <span
-                      className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                      className={`text-xs px-2.5 py-0.5 rounded font-medium shrink-0 ${
                         account.tier === 'Enterprise'
                           ? 'bg-[var(--blue)]/15 text-[var(--blue)]'
                           : account.tier === 'Mid-Market'
@@ -281,6 +356,7 @@ export const Customer360View: React.FC = () => {
           <div className="lg:col-span-7 bg-[var(--card)] border border-[var(--line)] rounded-md p-6 flex flex-col gap-5">
             {id && (
               <button
+                type="button"
                 onClick={() => navigate('/cuentas')}
                 className="lg:hidden inline-flex items-center gap-1.5 text-xs text-[var(--blue)] font-semibold mb-1 hover:underline"
               >
@@ -289,54 +365,104 @@ export const Customer360View: React.FC = () => {
               </button>
             )}
 
-            {/* Account Hero Banner with Rubro, Provincia & CUIT */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--line)]">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-xl font-bold text-[var(--ink)]">
-                    {selectedAccount.name}
-                  </h2>
-                  <a
-                    href={selectedAccount.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="Abrir sitio web"
-                    aria-label={`Abrir sitio web de ${selectedAccount.name}`}
-                    className="text-[var(--muted)] hover:text-[var(--blue)] transition"
-                  >
-                    <ExternalLink size={16} />
-                  </a>
+            {/* Account Hero Banner with Edit / 2-step Delete */}
+            <div className="flex flex-col gap-3 pb-4 border-b border-[var(--line)]">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-xl font-bold text-[var(--ink)]">{selectedAccount.name}</h2>
+                    {selectedAccount.website && (
+                      <a
+                        href={selectedAccount.website}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Abrir sitio web"
+                        aria-label={`Abrir sitio web de ${selectedAccount.name}`}
+                        className="text-[var(--muted)] hover:text-[var(--blue)] transition"
+                      >
+                        <ExternalLink size={16} />
+                      </a>
+                    )}
+                  </div>
+                  <div className="text-xs text-[var(--muted)] mt-1 flex flex-wrap items-center gap-2">
+                    <span>{selectedAccount.industry}</span>
+                    <span>· Empresa {formatAccountTier(selectedAccount.tier)}</span>
+                    <span className="inline-flex items-center gap-1 text-[var(--ink)] font-medium">
+                      <MapPin size={12} className="text-[var(--blue)]" />
+                      {selectedAccount.province || 'Buenos Aires'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] font-mono text-[11px]">
+                      CUIT: {selectedAccount.cuit || '30-71429812-9'}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-xs text-[var(--muted)] mt-1 flex flex-wrap items-center gap-2">
-                  <span>{selectedAccount.industry}</span>
-                  <span>· Empresa {formatAccountTier(selectedAccount.tier)}</span>
-                  <span className="inline-flex items-center gap-1 text-[var(--ink)] font-medium">
-                    <MapPin size={12} className="text-[var(--blue)]" />
-                    {selectedAccount.province || 'Buenos Aires'}
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] font-mono text-[11px]">
-                    CUIT: {selectedAccount.cuit || '30-71429812-9'}
-                  </span>
+
+                {/* Health Score + CRUD Actions */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 bg-[var(--paper)] border border-[var(--line)] px-3 py-1.5 rounded-md tabular-nums">
+                    <HeartPulse
+                      size={16}
+                      className={
+                        selectedAccount.healthScore >= 80
+                          ? 'text-[#065F46] dark:text-[#6EE7B7]'
+                          : 'text-[#78350F] dark:text-[#FDE68A]'
+                      }
+                    />
+                    <div>
+                      <div className="text-[10px] text-[var(--muted)] font-medium leading-none">
+                        {ES_AR.accounts.healthScore}
+                      </div>
+                      <div className="text-xs font-bold text-[var(--ink)] mt-0.5">
+                        {selectedAccount.healthScore} / 100
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditAccount(selectedAccount)}
+                    aria-label={`Editar cuenta ${selectedAccount.name}`}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-md border border-[var(--line)] bg-[var(--paper)] hover:border-[var(--blue)] text-xs font-semibold text-[var(--ink)] transition cursor-pointer"
+                  >
+                    <Pencil size={13} />
+                    <span>Editar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteAccountId(selectedAccount.id)}
+                    aria-label={`Eliminar cuenta ${selectedAccount.name}`}
+                    className="p-2 rounded-md border border-[var(--line)] bg-[var(--paper)] text-[var(--muted)] hover:text-rose-600 hover:border-rose-400 transition cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
               </div>
 
-              {/* Health Score */}
-              <div className="flex items-center gap-2.5 bg-[var(--paper)] border border-[var(--line)] px-3.5 py-2 rounded-md tabular-nums">
-                <HeartPulse
-                  size={18}
-                  className={
-                    selectedAccount.healthScore >= 80
-                      ? 'text-[#065F46] dark:text-[#6EE7B7]'
-                      : 'text-[#78350F] dark:text-[#FDE68A]'
-                  }
-                />
-                <div>
-                  <div className="text-[11px] text-[var(--muted)] font-medium">{ES_AR.accounts.healthScore}</div>
-                  <div className="text-sm font-bold text-[var(--ink)]">
-                    {selectedAccount.healthScore} / 100
+              {/* 2-step Inline Delete Account Confirmation */}
+              {confirmDeleteAccountId === selectedAccount.id && (
+                <div className="p-3 rounded-md border border-rose-500/40 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="text-xs font-semibold text-rose-800 dark:text-rose-200">
+                    ¿Eliminar la cuenta "{selectedAccount.name}" del directorio?
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void handleConfirmDeleteAccount(selectedAccount)}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Check size={12} /> Sí, eliminar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteAccountId(null)}
+                      className="px-3 py-1 rounded border border-[var(--line)] bg-[var(--card)] text-xs font-medium text-[var(--ink)] cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Quick Metrics of Account (.ledger-strip) */}
@@ -344,17 +470,25 @@ export const Customer360View: React.FC = () => {
               <div className="p-4">
                 <span className="text-xs text-[var(--muted)] block font-medium">Equipo</span>
                 <strong className="text-[var(--ink)] text-sm">
-                  {pluralize(selectedAccount.employeeCount, 'persona')}
+                  {formatNumber(selectedAccount.employeeCount)}{' '}
+                  {selectedAccount.employeeCount === 1 ? 'persona' : 'personas'}
                 </strong>
               </div>
               <div className="p-4">
-                <span className="text-xs text-[var(--muted)] block font-medium">Facturación anual est.</span>
-                <strong className="text-[var(--ink)] text-sm font-display">{formatCurrency(selectedAccount.annualRevenue)}</strong>
+                <span className="text-xs text-[var(--muted)] block font-medium">
+                  Facturación anual est.
+                </span>
+                <strong className="text-[var(--ink)] text-sm font-display">
+                  {formatCurrency(selectedAccount.annualRevenue)}
+                </strong>
               </div>
               <div className="p-4">
-                <span className="text-xs text-[var(--muted)] block font-medium">Vendedor a cargo</span>
+                <span className="text-xs text-[var(--muted)] block font-medium">
+                  Vendedor a cargo
+                </span>
                 <strong className="text-[var(--ink)] text-sm">
-                  {users.find((u) => u.id === selectedAccount.assignedRepId)?.name || 'Sin asignar'}
+                  {tenantUsers.find((u) => u.id === selectedAccount.assignedRepId)?.name ||
+                    'Sin asignar'}
                 </strong>
               </div>
             </div>
@@ -393,7 +527,8 @@ export const Customer360View: React.FC = () => {
                     Contactos de la empresa ({pluralize(accountContacts.length, 'contacto')})
                   </h3>
                   <button
-                    onClick={() => setIsNewContactModalOpen(true)}
+                    type="button"
+                    onClick={handleOpenCreateContact}
                     className="flex items-center gap-1.5 text-xs text-[var(--blue)] hover:text-[var(--blue-ink)] font-semibold cursor-pointer"
                   >
                     <Plus size={15} /> Sumar contacto
@@ -410,90 +545,135 @@ export const Customer360View: React.FC = () => {
                       const isDecisionMaker = contact.decisionRole === 'decision_maker';
                       const isChampion = contact.decisionRole === 'champion';
                       const isBlocker = contact.decisionRole === 'blocker';
+                      const isConfirmingContactDelete = confirmDeleteContactId === contact.id;
 
                       return (
                         <div
                           key={contact.id}
-                          className="p-4 rounded-md border border-[var(--line)] bg-[var(--paper)] transition text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="p-4 rounded-md border border-[var(--line)] bg-[var(--paper)] transition text-sm flex flex-col gap-3"
                         >
-                          <div className="flex items-start gap-3.5">
-                            <div
-                              className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                                isDecisionMaker
-                                  ? 'bg-[var(--blue)] text-white'
-                                  : isChampion
-                                  ? 'bg-[#065F46] text-white'
-                                  : isBlocker
-                                  ? 'bg-[#991B1B] text-white'
-                                  : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
-                              }`}
-                            >
-                              {contact.name.charAt(0)}
-                            </div>
-
-                            <div>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-semibold text-[var(--ink)]">{contact.name}</span>
-                                <span
-                                  className={`text-xs px-2 py-0.5 rounded font-medium ${
-                                    isDecisionMaker
-                                      ? 'bg-[var(--blue)]/10 text-[var(--blue)] font-semibold'
-                                      : isChampion
-                                      ? 'badge-emerald'
-                                      : isBlocker
-                                      ? 'badge-rose'
-                                      : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
-                                  }`}
-                                >
-                                  {formatDecisionRole(contact.decisionRole)}
-                                </span>
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start gap-3.5">
+                              <div
+                                className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
+                                  isDecisionMaker
+                                    ? 'bg-[var(--blue)] text-white'
+                                    : isChampion
+                                    ? 'bg-[#065F46] text-white'
+                                    : isBlocker
+                                    ? 'bg-[#991B1B] text-white'
+                                    : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
+                                }`}
+                              >
+                                {contact.name.charAt(0)}
                               </div>
-                              <div className="text-xs text-[var(--muted)] mt-0.5">{contact.role}</div>
-                              {contact.notes && (
-                                <div className="text-xs text-[var(--muted)] mt-1.5 bg-[var(--card)] p-2 rounded border border-[var(--line)] max-w-[68ch]">
-                                  "{contact.notes}"
+
+                              <div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-semibold text-[var(--ink)]">
+                                    {contact.name}
+                                  </span>
+                                  <span
+                                    className={`text-xs px-2 py-0.5 rounded font-medium ${
+                                      isDecisionMaker
+                                        ? 'bg-[var(--blue)]/10 text-[var(--blue)] font-semibold'
+                                        : isChampion
+                                        ? 'badge-emerald'
+                                        : isBlocker
+                                        ? 'badge-rose'
+                                        : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
+                                    }`}
+                                  >
+                                    {formatDecisionRole(contact.decisionRole)}
+                                  </span>
                                 </div>
+                                <div className="text-xs text-[var(--muted)] mt-0.5">{contact.role}</div>
+                                {contact.notes && (
+                                  <div className="text-xs text-[var(--muted)] mt-1.5 bg-[var(--card)] p-2 rounded border border-[var(--line)] max-w-[68ch]">
+                                    "{contact.notes}"
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Communication & CRUD Buttons */}
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-end sm:self-center">
+                              {contact.phone && (
+                                <ActionTooltip label={`Mandar WhatsApp a ${contact.name}`}>
+                                  <a
+                                    href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
+                                    className="group/wa px-2.5 py-1.5 rounded btn-whatsapp transition-all duration-150 touch-manipulation flex items-center gap-1.5 text-xs font-semibold"
+                                  >
+                                    <MessageCircle
+                                      size={14}
+                                      aria-hidden="true"
+                                      className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
+                                    />
+                                    <span>WhatsApp</span>
+                                  </a>
+                                </ActionTooltip>
                               )}
+                              {contact.email && (
+                                <ActionTooltip label={`Enviar correo a ${contact.name}`}>
+                                  <a
+                                    href={`mailto:${contact.email}`}
+                                    aria-label={`Enviar correo a ${contact.name}`}
+                                    className="group/mail px-2.5 py-1.5 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation flex items-center gap-1.5 text-xs font-semibold"
+                                  >
+                                    <Mail
+                                      size={14}
+                                      aria-hidden="true"
+                                      className="transition-transform duration-200 group-hover/mail:scale-110"
+                                    />
+                                    <span>Correo</span>
+                                  </a>
+                                </ActionTooltip>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditContact(contact)}
+                                aria-label={`Editar contacto ${contact.name}`}
+                                className="p-1.5 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--blue)] hover:border-[var(--blue)] transition cursor-pointer"
+                              >
+                                <Pencil size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteContactId(contact.id)}
+                                aria-label={`Eliminar contacto ${contact.name}`}
+                                className="p-1.5 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-rose-600 hover:border-rose-400 transition cursor-pointer"
+                              >
+                                <Trash2 size={13} />
+                              </button>
                             </div>
                           </div>
 
-                          {/* Communication Buttons with Visible Text Labels */}
-                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                            {contact.phone && (
-                              <ActionTooltip label={`Mandar WhatsApp a ${contact.name}`}>
-                                <a
-                                  href={`https://wa.me/${contact.phone.replace(/[^0-9]/g, '')}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={`Enviar mensaje por WhatsApp a ${contact.name}`}
-                                  className="group/wa px-2.5 py-1.5 rounded btn-whatsapp transition-all duration-150 touch-manipulation flex items-center gap-1.5 text-xs font-semibold"
+                          {isConfirmingContactDelete && (
+                            <div className="pt-2.5 border-t border-rose-500/30 flex items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold text-rose-700 dark:text-rose-300">
+                                ¿Eliminar a {contact.name} de esta empresa?
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleConfirmDeleteContact(contact)}
+                                  className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
                                 >
-                                  <MessageCircle
-                                    size={15}
-                                    aria-hidden="true"
-                                    className="transition-transform duration-200 group-hover/wa:scale-115 group-hover/wa:-rotate-12"
-                                  />
-                                  <span>WhatsApp</span>
-                                </a>
-                              </ActionTooltip>
-                            )}
-                            {contact.email && (
-                              <ActionTooltip label={`Enviar correo a ${contact.name}`}>
-                                <a
-                                  href={`mailto:${contact.email}`}
-                                  aria-label={`Enviar correo a ${contact.name}`}
-                                  className="group/mail px-2.5 py-1.5 rounded bg-[var(--subtle)] border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--blue)] hover:text-white active:scale-95 transition-all duration-150 touch-manipulation flex items-center gap-1.5 text-xs font-semibold"
+                                  Sí, eliminar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteContactId(null)}
+                                  className="px-2.5 py-1 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] cursor-pointer"
                                 >
-                                  <Mail
-                                    size={15}
-                                    aria-hidden="true"
-                                    className="transition-transform duration-200 group-hover/mail:scale-110"
-                                  />
-                                  <span>Correo</span>
-                                </a>
-                              </ActionTooltip>
-                            )}
-                          </div>
+                                  Cancelar
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })
@@ -602,13 +782,15 @@ export const Customer360View: React.FC = () => {
                   />
                 </div>
 
-                {/* Archivos adjuntos locales (PDF, presupuestos, órdenes de compra) */}
+                {/* Archivos adjuntos locales */}
                 <div className="pt-4 border-t border-[var(--line)] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h4 className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
                         <Paperclip size={14} className="text-[var(--blue)]" />
-                        <span>Archivos y documentos adjuntos (PDF, constancia CUIT, órdenes de compra)</span>
+                        <span>
+                          Archivos y documentos adjuntos (PDF, constancia CUIT, órdenes de compra)
+                        </span>
                       </h4>
                       <p className="text-[11px] text-[var(--muted)]">
                         Se guardan localmente en este navegador asociados a {selectedAccount.name}.
@@ -641,7 +823,10 @@ export const Customer360View: React.FC = () => {
                             };
                             setAccountAttachments((prev) => {
                               const current = prev[selectedAccount.id] || [];
-                              const next = { ...prev, [selectedAccount.id]: [newAtt, ...current] };
+                              const next = {
+                                ...prev,
+                                [selectedAccount.id]: [newAtt, ...current],
+                              };
                               try {
                                 localStorage.setItem(ATTACHMENTS_STORAGE_KEY, JSON.stringify(next));
                               } catch {
@@ -649,7 +834,9 @@ export const Customer360View: React.FC = () => {
                               }
                               return next;
                             });
-                            toast.success(`Archivo "${file.name}" adjuntado a ${selectedAccount.name}`);
+                            toast.success(
+                              `Archivo "${file.name}" adjuntado a ${selectedAccount.name}`
+                            );
                           };
                           reader.readAsDataURL(file);
                           e.target.value = '';
@@ -672,7 +859,9 @@ export const Customer360View: React.FC = () => {
                           <div className="flex items-center gap-2.5 min-w-0">
                             <FileText size={16} className="text-[var(--blue)] shrink-0" />
                             <div className="truncate">
-                              <div className="font-semibold text-[var(--ink)] truncate">{att.name}</div>
+                              <div className="font-semibold text-[var(--ink)] truncate">
+                                {att.name}
+                              </div>
                               <div className="text-[11px] text-[var(--muted)] tabular-nums">
                                 {att.sizeKb} KB · Subido el {att.uploadedAt}
                               </div>
@@ -697,7 +886,10 @@ export const Customer360View: React.FC = () => {
                                   );
                                   const next = { ...prev, [selectedAccount.id]: nextList };
                                   try {
-                                    localStorage.setItem(ATTACHMENTS_STORAGE_KEY, JSON.stringify(next));
+                                    localStorage.setItem(
+                                      ATTACHMENTS_STORAGE_KEY,
+                                      JSON.stringify(next)
+                                    );
                                   } catch {
                                     // ignore
                                   }
@@ -722,22 +914,29 @@ export const Customer360View: React.FC = () => {
         ) : null}
       </div>
 
-      {/* New Account Modal */}
+      {/* Create / Edit Account Modal */}
       <NewAccountModal
-        open={isNewAccountModalOpen}
-        onClose={() => setIsNewAccountModalOpen(false)}
-        onSubmit={handleCreateAccount}
-        users={users}
+        open={isAccountModalOpen}
+        onClose={() => {
+          setIsAccountModalOpen(false);
+          setEditingAccount(null);
+        }}
+        onSubmit={(data) => void handleSubmitAccount(data)}
+        users={tenantUsers}
+        initialAccount={editingAccount}
       />
 
-      {/* New Contact Modal */}
+      {/* Create / Edit Contact Modal */}
       <NewContactModal
-        open={isNewContactModalOpen && Boolean(selectedAccount)}
-        onClose={() => setIsNewContactModalOpen(false)}
-        onSubmit={handleCreateContact}
+        open={isContactModalOpen && Boolean(selectedAccount)}
+        onClose={() => {
+          setIsContactModalOpen(false);
+          setEditingContact(null);
+        }}
+        onSubmit={(data) => void handleSubmitContact(data)}
         accountName={selectedAccount?.name}
+        initialContact={editingContact}
       />
     </div>
   );
 };
-

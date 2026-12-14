@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Deal, Account, Contact, User } from '../../types/crm';
 import { formatCurrency } from '../../lib/utils';
+import {
+  convertBimonetaryPrice,
+  generateDeterministicQuoteNumber,
+  getCachedBnaQuote,
+} from '../../services/dolarBnaService';
+export { generateDeterministicQuoteNumber };
+import { useCrmStore } from '../../store/crmStore';
 import { Modal } from '../common/Modal';
 import { toast } from '../ui/sonner';
-import { Printer, MessageCircle, Plus, Trash2, FileText, X } from 'lucide-react';
+import { Printer, MessageCircle, Plus, Trash2, FileText, X, Package } from 'lucide-react';
 
 interface QuoteItem {
   id: string;
@@ -31,9 +38,19 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
   rep,
   tenantName,
 }) => {
+  const products = useCrmStore((s) => s.products);
+  const activeProducts = useMemo(() => products.filter((p) => p.active), [products]);
+
+  const bnaQuote = getCachedBnaQuote();
+  const bnaSellRate = bnaQuote.venta;
+
+  const [currency, setCurrency] = useState<'USD' | 'ARS'>(deal.currency || 'USD');
   const [ivaRate, setIvaRate] = useState<21 | 10.5 | 0>(21);
   const [validityDays, setValidityDays] = useState<number>(15);
-  const [paymentTerms, setPaymentTerms] = useState<string>('50% anticipo, 50% contra entrega (Transferencia / Echeq a 30 días)');
+  const [paymentTerms, setPaymentTerms] = useState<string>(
+    '50% anticipo, 50% contra entrega (Transferencia / Echeq a 30 días)'
+  );
+  const [selectedCatalogId, setSelectedCatalogId] = useState<string>('');
   const [items, setItems] = useState<QuoteItem[]>([
     {
       id: 'item-1',
@@ -43,28 +60,68 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
     },
   ]);
 
-  const currency = deal.currency || 'USD';
   const subtotal = items.reduce((acc, it) => acc + it.quantity * it.unitPrice, 0);
   const ivaAmount = Math.round(subtotal * (ivaRate / 100));
   const totalAmount = subtotal + ivaAmount;
 
-  const quoteNumber = `P-${deal.id.replace(/[^0-9]/g, '').padStart(4, '0') || '0104'}`;
+  const quoteNumber = useMemo(() => generateDeterministicQuoteNumber(deal.id), [deal.id]);
   const todayFormatted = new Date().toLocaleDateString('es-AR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 
+  const handleCurrencyChange = (nextCurrency: 'USD' | 'ARS') => {
+    if (nextCurrency === currency) return;
+    setItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        unitPrice: convertBimonetaryPrice(item.unitPrice, currency, nextCurrency, bnaSellRate),
+      }))
+    );
+    setCurrency(nextCurrency);
+    toast.success(`Presupuesto convertido a ${nextCurrency} (BNA $ ${bnaSellRate.toLocaleString('es-AR')})`);
+  };
+
   const handleAddItem = () => {
     setItems((prev) => [
       ...prev,
       {
-        id: `item-${Date.now()}`,
+        id: `item-${Date.now()}-${prev.length}`,
         description: 'Servicio de implementación y soporte técnico',
         quantity: 1,
         unitPrice: 0,
       },
     ]);
+  };
+
+  const handleAddFromCatalog = () => {
+    const product = activeProducts.find((p) => p.id === selectedCatalogId);
+    if (!product) return;
+
+    const convertedPrice = convertBimonetaryPrice(
+      product.price,
+      product.currency,
+      currency,
+      bnaSellRate
+    );
+
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `cat-${product.id}-${Date.now()}`,
+        description: `[${product.sku}] ${product.name} (${product.unit})`,
+        quantity: 1,
+        unitPrice: convertedPrice,
+      },
+    ]);
+    setSelectedCatalogId('');
+    toast.success(`"${product.name}" sumado al presupuesto`, {
+      description:
+        product.currency !== currency
+          ? `Convertido de ${product.currency} a ${currency} según Dólar BNA ($ ${bnaSellRate.toLocaleString('es-AR')}).`
+          : undefined,
+    });
   };
 
   const handleRemoveItem = (id: string) => {
@@ -127,6 +184,7 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               <div><strong>Presupuesto Nº:</strong> ${quoteNumber}</div>
               <div><strong>Fecha:</strong> ${todayFormatted}</div>
               <div><strong>Validez:</strong> ${validityDays} días corridos</div>
+              <div><strong>Tipo de cambio ref. BNA:</strong> $ ${bnaSellRate.toLocaleString('es-AR')}</div>
             </div>
           </div>
 
@@ -146,9 +204,9 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
           <table>
             <thead>
               <tr>
-                <th>Descripción del producto / servicio</th>
+                <th>Concepto</th>
                 <th style="text-align: right;">Cant.</th>
-                <th style="text-align: right;">Precio Unit.</th>
+                <th style="text-align: right;">Precio unit.</th>
                 <th style="text-align: right;">Subtotal</th>
               </tr>
             </thead>
@@ -167,14 +225,14 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               <strong>${formatCurrency(ivaAmount, currency)}</strong>
             </div>
             <div class="totals-row totals-final">
-              <span>Total cotizado:</span>
+              <span>Total cotizado (${currency}):</span>
               <span>${formatCurrency(totalAmount, currency)}</span>
             </div>
           </div>
 
           <div class="footer">
             <p><strong>Condiciones de pago:</strong> ${paymentTerms}</p>
-            <p>Documento generado desde Mefisto CRM · Los valores en ${currency} están sujetos a los términos acordados.</p>
+            <p>Documento generado desde Mefisto CRM · Valores expresados en ${currency} (ref. Dólar Oficial BNA Venta: $ ${bnaSellRate.toLocaleString('es-AR')}).</p>
           </div>
           <script>
             window.onload = function() { window.print(); };
@@ -188,7 +246,7 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
 
   const handleShareWhatsApp = () => {
     const cleanPhone = (contact?.phone || '').replace(/[^0-9]/g, '');
-    const text = `Hola ${contact?.name?.split(' ')[0] || ''}, te comparto el resumen del presupuesto *${quoteNumber}* de *${tenantName}* por *${deal.title}*:\n\n• Subtotal: ${formatCurrency(subtotal, currency)}\n• IVA (${ivaRate}%): ${formatCurrency(ivaAmount, currency)}\n• *Total final: ${formatCurrency(totalAmount, currency)}*\n• Condición de pago: ${paymentTerms}\n• Validez de la oferta: ${validityDays} días.\n\n¿Te queda bien si lo revisamos hoy?`;
+    const text = `Hola ${contact?.name?.split(' ')[0] || ''}, te comparto el resumen del presupuesto *${quoteNumber}* de *${tenantName}* por *${deal.title}* (${currency}):\n\n• Subtotal: ${formatCurrency(subtotal, currency)}\n• IVA (${ivaRate}%): ${formatCurrency(ivaAmount, currency)}\n• *Total final: ${formatCurrency(totalAmount, currency)}*\n• Ref. Dólar BNA: $ ${bnaSellRate.toLocaleString('es-AR')}\n• Condición de pago: ${paymentTerms}\n• Validez de la oferta: ${validityDays} días.\n\n¿Te queda bien si lo revisamos hoy?`;
     const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -198,12 +256,12 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
       open={open}
       onClose={onClose}
       labelledBy="quote-modal-title"
-      maxWidthClass="max-w-2xl"
-      panelClassName="p-6"
+      maxWidthClass="max-w-3xl"
+      panelClassName="p-6 max-h-[92vh] overflow-y-auto"
     >
-      <div className="flex items-start justify-between border-b border-[var(--line)] pb-4">
+      <div className="flex items-start justify-between border-b border-[var(--line)] pb-4 gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-md bg-[var(--blue)]/10 text-[var(--blue)]">
+          <div className="p-2 rounded-md bg-[var(--blue)]/10 text-[var(--blue)] shrink-0">
             <FileText size={18} />
           </div>
           <div>
@@ -211,7 +269,7 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               Generar presupuesto comercial ({quoteNumber})
             </h2>
             <p className="text-xs text-[var(--muted)]">
-              Cotización formal para {account?.name || deal.title} con cálculo de IVA y envío por WhatsApp.
+              Cotización bimonetaria para {account?.name || deal.title} · Dólar BNA Venta: $ {bnaSellRate.toLocaleString('es-AR')}
             </p>
           </div>
         </div>
@@ -226,7 +284,63 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
       </div>
 
       <div className="space-y-4 my-4 text-xs">
-        {/* Items Table */}
+        {/* Currency Toggle & Catalog Picker Bar */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-md bg-[var(--paper)] border border-[var(--line)] items-end min-w-0">
+          <div className="md:col-span-4 min-w-0">
+            <span className="block font-semibold text-[var(--ink)] mb-1">
+              Moneda del presupuesto
+            </span>
+            <div className="inline-flex w-full rounded-md border border-[var(--line)] bg-[var(--card)] p-0.5">
+              {(['USD', 'ARS'] as const).map((curr) => (
+                <button
+                  key={curr}
+                  type="button"
+                  onClick={() => handleCurrencyChange(curr)}
+                  aria-pressed={currency === curr}
+                  className={`flex-1 py-1.5 rounded text-xs font-semibold transition cursor-pointer ${
+                    currency === curr
+                      ? 'bg-[var(--blue)] text-white'
+                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {curr === 'USD' ? 'US$ Dólares' : '$ Pesos (ARS)'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="md:col-span-8 min-w-0">
+            <label htmlFor="quote-catalog-picker" className="flex items-center gap-1.5 font-semibold text-[var(--ink)] mb-1">
+              <Package size={13} className="text-[var(--blue)] shrink-0" />
+              <span className="truncate">Sumar desde catálogo bimonetario (conversión automática BNA)</span>
+            </label>
+            <div className="flex items-center gap-2 min-w-0">
+              <select
+                id="quote-catalog-picker"
+                value={selectedCatalogId}
+                onChange={(e) => setSelectedCatalogId(e.target.value)}
+                className="flex-1 min-w-0 w-full truncate bg-[var(--card)] border border-[var(--line)] rounded-md px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+              >
+                <option value="">Elegí un producto o servicio del catálogo...</option>
+                {activeProducts.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    [{p.sku}] {p.name} — {formatCurrency(p.price, p.currency)} ({p.currency})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleAddFromCatalog}
+                disabled={!selectedCatalogId}
+                className="px-3 py-1.5 rounded-md bg-[var(--ink)] text-[var(--paper)] font-semibold text-xs hover:opacity-90 disabled:opacity-40 transition cursor-pointer shrink-0"
+              >
+                + Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Items Table with Clear Column Headers */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[var(--ink)]">Detalle de conceptos a cotizar</span>
@@ -235,51 +349,67 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               onClick={handleAddItem}
               className="inline-flex items-center gap-1 text-[var(--blue)] hover:underline font-semibold cursor-pointer"
             >
-              <Plus size={13} /> Sumar renglón
+              <Plus size={13} /> Sumar renglón libre
             </button>
           </div>
 
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="grid grid-cols-12 gap-2 items-center bg-[var(--paper)] p-2 rounded border border-[var(--line)]"
-              >
-                <input
-                  type="text"
-                  value={item.description}
-                  onChange={(e) => handleUpdateItem(item.id, 'description', e.target.value)}
-                  aria-label="Descripción del concepto"
-                  placeholder="Descripción del servicio o producto"
-                  className="col-span-6 bg-[var(--card)] border border-[var(--line)] rounded px-2.5 py-1.5 text-xs text-[var(--ink)]"
-                />
-                <input
-                  type="number"
-                  min={1}
-                  value={item.quantity}
-                  onChange={(e) => handleUpdateItem(item.id, 'quantity', Number(e.target.value) || 1)}
-                  aria-label="Cantidad"
-                  className="col-span-2 bg-[var(--card)] border border-[var(--line)] rounded px-2 py-1.5 text-xs text-right text-[var(--ink)] tabular-nums"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  value={item.unitPrice}
-                  onChange={(e) => handleUpdateItem(item.id, 'unitPrice', Number(e.target.value) || 0)}
-                  aria-label="Precio unitario"
-                  className="col-span-3 bg-[var(--card)] border border-[var(--line)] rounded px-2 py-1.5 text-xs text-right text-[var(--ink)] tabular-nums"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleRemoveItem(item.id)}
-                  disabled={items.length <= 1}
-                  aria-label="Quitar renglón"
-                  className="col-span-1 flex justify-center text-[var(--muted)] hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+          {/* Column Headers */}
+          <div className="hidden sm:grid grid-cols-12 gap-2 px-2.5 py-1.5 rounded-md bg-[var(--subtle)] border border-[var(--line)] text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+            <span className="col-span-5">Concepto</span>
+            <span className="col-span-2 text-right">Cant.</span>
+            <span className="col-span-2 text-right">Precio unit.</span>
+            <span className="col-span-2 text-right">Subtotal</span>
+            <span className="col-span-1 text-center">Acc.</span>
+          </div>
+
+          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+            {items.map((item) => {
+              const rowSubtotal = item.quantity * item.unitPrice;
+              return (
+                <div
+                  key={item.id}
+                  className="grid grid-cols-12 gap-2 items-center bg-[var(--paper)] p-2 rounded-md border border-[var(--line)]"
                 >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
+                  <input
+                    type="text"
+                    value={item.description}
+                    onChange={(e) => handleUpdateItem(item.id, 'description', e.target.value)}
+                    aria-label="Concepto"
+                    placeholder="Descripción del servicio o producto"
+                    className="col-span-12 sm:col-span-5 bg-[var(--card)] border border-[var(--line)] rounded px-2.5 py-1.5 text-xs text-[var(--ink)]"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    value={item.quantity}
+                    onChange={(e) => handleUpdateItem(item.id, 'quantity', Math.max(1, Number(e.target.value) || 1))}
+                    aria-label="Cantidad"
+                    className="col-span-3 sm:col-span-2 bg-[var(--card)] border border-[var(--line)] rounded px-2 py-1.5 text-xs text-right text-[var(--ink)] tabular-nums"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={item.unitPrice}
+                    onChange={(e) => handleUpdateItem(item.id, 'unitPrice', Math.max(0, Number(e.target.value) || 0))}
+                    aria-label="Precio unitario"
+                    className="col-span-4 sm:col-span-2 bg-[var(--card)] border border-[var(--line)] rounded px-2 py-1.5 text-xs text-right text-[var(--ink)] tabular-nums"
+                  />
+                  <div className="col-span-4 sm:col-span-2 text-right font-semibold text-[var(--ink)] tabular-nums px-1 truncate">
+                    {formatCurrency(rowSubtotal, currency)}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(item.id)}
+                    disabled={items.length <= 1}
+                    aria-label="Quitar renglón"
+                    className="col-span-1 flex justify-center text-[var(--muted)] hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -293,7 +423,7 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               id="quote-iva"
               value={ivaRate}
               onChange={(e) => setIvaRate(Number(e.target.value) as 21 | 10.5 | 0)}
-              className="w-full bg-[var(--paper)] border border-[var(--line)] rounded px-2.5 py-2 text-xs text-[var(--ink)]"
+              className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-md px-2.5 py-2 text-xs text-[var(--ink)]"
             >
               <option value={21}>IVA General (21%)</option>
               <option value={10.5}>IVA Reducido (10,5%)</option>
@@ -312,7 +442,7 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               max={90}
               value={validityDays}
               onChange={(e) => setValidityDays(Number(e.target.value) || 15)}
-              className="w-full bg-[var(--paper)] border border-[var(--line)] rounded px-2.5 py-2 text-xs text-[var(--ink)] tabular-nums"
+              className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-md px-2.5 py-2 text-xs text-[var(--ink)] tabular-nums"
             />
           </div>
 
@@ -325,7 +455,7 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
               type="text"
               value={paymentTerms}
               onChange={(e) => setPaymentTerms(e.target.value)}
-              className="w-full bg-[var(--paper)] border border-[var(--line)] rounded px-2.5 py-2 text-xs text-[var(--ink)]"
+              className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-md px-2.5 py-2 text-xs text-[var(--ink)]"
             />
           </div>
         </div>
@@ -338,6 +468,15 @@ export const QuoteGeneratorModal: React.FC<QuoteGeneratorModalProps> = ({
             </div>
             <div className="text-[var(--muted)]">
               IVA ({ivaRate}%): <strong className="text-[var(--ink)]">{formatCurrency(ivaAmount, currency)}</strong>
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">
+              Equivalente {currency === 'USD' ? 'ARS' : 'USD'}:{' '}
+              <strong className="text-[var(--ink)]">
+                {formatCurrency(
+                  convertBimonetaryPrice(totalAmount, currency, currency === 'USD' ? 'ARS' : 'USD', bnaSellRate),
+                  currency === 'USD' ? 'ARS' : 'USD'
+                )}
+              </strong>
             </div>
           </div>
           <div className="text-right">

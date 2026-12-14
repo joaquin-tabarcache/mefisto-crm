@@ -10,6 +10,7 @@ import type {
   SalesTask,
   ObjectionPlaybook,
   CommunicationTemplate,
+  Product,
 } from '../../types/schemas';
 import {
   INITIAL_TENANTS,
@@ -22,10 +23,11 @@ import {
   INITIAL_TASKS,
   INITIAL_PLAYBOOKS,
   INITIAL_TEMPLATES,
+  INITIAL_PRODUCTS,
 } from '../mockData';
 import { formatJobTitle } from '../../i18n/es-AR';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export interface DatabaseMeta {
   key: string;
@@ -43,6 +45,7 @@ export class MefistoDexieDB extends Dexie {
   tasks!: Table<SalesTask, string>;
   playbooks!: Table<ObjectionPlaybook, string>;
   templates!: Table<CommunicationTemplate, string>;
+  products!: Table<Product, string>;
   meta!: Table<DatabaseMeta, string>;
 
   constructor() {
@@ -62,41 +65,66 @@ export class MefistoDexieDB extends Dexie {
       templates: 'id, category, channel',
       meta: 'key',
     });
+
+    // Schema version 2: Adds bimonetary products catalog table without wiping existing user data
+    this.version(2).stores({
+      tenants: 'id, slug',
+      users: 'id, tenantId, email, role',
+      accounts: 'id, tenantId, assignedRepId, industry',
+      contacts: 'id, tenantId, accountId, email, phone',
+      stages: 'id, order',
+      deals: 'id, tenantId, accountId, stageId, assignedToId, expectedCloseDate',
+      interactions: 'id, tenantId, accountId, dealId, authorId, createdAt',
+      tasks: 'id, tenantId, dealId, dueDate, completed, assignedToId',
+      playbooks: 'id, category',
+      templates: 'id, category, channel',
+      products: 'id, tenantId, sku, category, currency, active',
+      meta: 'key',
+    });
   }
 }
 
 export const db = new MefistoDexieDB();
 
 /**
- * Migra datos existentes en IndexedDB al vocabulario Pyme es-AR (schema v3) sin perder negocios creados.
+ * Migra datos existentes en IndexedDB al esquema actual (v4: vocabulario Pyme + catálogo bimonetario)
+ * sin perder negocios, cuentas ni contactos creados por el usuario.
  */
-async function upgradeToSchemaV3IfNeeded(): Promise<void> {
+async function upgradeSchemaIfNeeded(): Promise<void> {
   const versionMeta = await db.meta.get('schema_version');
   const currentVersion = typeof versionMeta?.value === 'number' ? versionMeta.value : 1;
-  if (currentVersion >= CURRENT_SCHEMA_VERSION) {
+  const productsCount = await db.products.count();
+
+  if (currentVersion >= CURRENT_SCHEMA_VERSION && productsCount > 0) {
     return;
   }
 
   await db.transaction(
     'rw',
-    [db.stages, db.users, db.playbooks, db.templates, db.deals, db.meta],
+    [db.stages, db.users, db.playbooks, db.templates, db.deals, db.products, db.meta],
     async () => {
-      // Actualizar nombres y criterios de etapas al vocabulario Pyme
-      await db.stages.bulkPut(INITIAL_STAGES);
+      if (currentVersion < 3) {
+        // Actualizar nombres y criterios de etapas al vocabulario Pyme
+        await db.stages.bulkPut(INITIAL_STAGES);
 
-      // Actualizar títulos en inglés heredados ("Head of Sales", etc.) sin pisar cuotas
-      const existingUsers = await db.users.toArray();
-      const updatedUsers = existingUsers.map((u) => ({
-        ...u,
-        title: formatJobTitle(u.title),
-      }));
-      if (updatedUsers.length > 0) {
-        await db.users.bulkPut(updatedUsers);
+        // Actualizar títulos en inglés heredados ("Head of Sales", etc.) sin pisar cuotas
+        const existingUsers = await db.users.toArray();
+        const updatedUsers = existingUsers.map((u) => ({
+          ...u,
+          title: formatJobTitle(u.title),
+        }));
+        if (updatedUsers.length > 0) {
+          await db.users.bulkPut(updatedUsers);
+        }
+
+        // Actualizar guías y plantillas sin spanglish ni menciones fijas a Apex Logistics
+        await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
+        await db.templates.bulkPut(INITIAL_TEMPLATES);
       }
 
-      // Actualizar guías y plantillas sin spanglish ni menciones fijas a Apex Logistics
-      await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
-      await db.templates.bulkPut(INITIAL_TEMPLATES);
+      if (currentVersion < 4 || productsCount === 0) {
+        await db.products.bulkPut(INITIAL_PRODUCTS);
+      }
 
       await db.meta.put({ key: 'schema_version', value: CURRENT_SCHEMA_VERSION });
       const deals = await db.deals.toArray();
@@ -111,7 +139,7 @@ async function upgradeToSchemaV3IfNeeded(): Promise<void> {
 export async function initializeDatabase(): Promise<void> {
   const tenantsCount = await db.tenants.count();
   if (tenantsCount > 0) {
-    await upgradeToSchemaV3IfNeeded();
+    await upgradeSchemaIfNeeded();
     return;
   }
 
@@ -153,6 +181,7 @@ export async function initializeDatabase(): Promise<void> {
           db.tasks,
           db.playbooks,
           db.templates,
+          db.products,
           db.meta,
         ],
         async () => {
@@ -166,6 +195,7 @@ export async function initializeDatabase(): Promise<void> {
           await db.tasks.bulkPut(tasks);
           await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
           await db.templates.bulkPut(INITIAL_TEMPLATES);
+          await db.products.bulkPut(INITIAL_PRODUCTS);
           await db.meta.put({ key: 'migrated_from_localstorage', value: true });
           await db.meta.put({ key: 'schema_version', value: CURRENT_SCHEMA_VERSION });
         }
@@ -194,6 +224,7 @@ export async function seedDefaults(): Promise<void> {
       db.tasks,
       db.playbooks,
       db.templates,
+      db.products,
       db.meta,
     ],
     async () => {
@@ -207,6 +238,7 @@ export async function seedDefaults(): Promise<void> {
       await db.tasks.clear();
       await db.playbooks.clear();
       await db.templates.clear();
+      await db.products.clear();
 
       await db.tenants.bulkPut(INITIAL_TENANTS);
       await db.users.bulkPut(INITIAL_USERS);
@@ -218,6 +250,7 @@ export async function seedDefaults(): Promise<void> {
       await db.tasks.bulkPut(INITIAL_TASKS);
       await db.playbooks.bulkPut(INITIAL_PLAYBOOKS);
       await db.templates.bulkPut(INITIAL_TEMPLATES);
+      await db.products.bulkPut(INITIAL_PRODUCTS);
 
       await db.meta.put({ key: 'schema_version', value: CURRENT_SCHEMA_VERSION });
       await db.meta.put({ key: 'seeded_at', value: new Date().toISOString() });

@@ -12,6 +12,7 @@ import type {
   SalesTask,
   ObjectionPlaybook,
   CommunicationTemplate,
+  Product,
   CrmDatabaseBackup,
 } from '../types/schemas';
 import {
@@ -19,6 +20,12 @@ import {
   calculateEmployeeCapacityMetrics,
   type ForecastSummary,
 } from '../utils/domainMetrics';
+
+let idSequence = 0;
+export function createEntityId(prefix: string): string {
+  idSequence = (idSequence + 1) % 10000;
+  return `${prefix}-${Date.now()}-${String(idSequence).padStart(4, '0')}`;
+}
 
 const PREF_KEYS = {
   THEME: 'mefisto_crm_pref_theme',
@@ -45,6 +52,7 @@ export interface CrmState {
   interactions: Interaction[];
   playbooks: ObjectionPlaybook[];
   templates: CommunicationTemplate[];
+  products: Product[];
 
   // UI Preferences (only these use localStorage)
   theme: 'light' | 'dark';
@@ -81,6 +89,11 @@ export interface CrmState {
 
   saveInteraction: (interaction: Interaction) => Promise<void>;
   addInteraction: (interaction: Omit<Interaction, 'id' | 'tenantId' | 'createdAt'>) => Promise<Interaction>;
+  deleteInteraction: (id: string) => Promise<void>;
+
+  saveProduct: (product: Product) => Promise<void>;
+  addProduct: (product: Omit<Product, 'id' | 'tenantId'>) => Promise<Product>;
+  deleteProduct: (id: string) => Promise<void>;
 
   // Backup & Reset
   exportBackup: () => Promise<CrmDatabaseBackup>;
@@ -126,6 +139,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
   interactions: [],
   playbooks: [],
   templates: [],
+  products: [],
 
   theme: getStoredTheme(),
   sidebarCollapsed: getStoredSidebar(),
@@ -146,6 +160,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       const interactions = await crmRepo.getInteractions(activeTenant.id);
       const playbooks = await crmRepo.getPlaybooks();
       const templates = await crmRepo.getTemplates();
+      const products = await crmRepo.getProducts(activeTenant.id);
 
       // Apply initial theme to document root
       const initialTheme = get().theme;
@@ -166,6 +181,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         interactions,
         playbooks,
         templates,
+        products,
       });
 
       syncLegacyLocalStorage(deals, stages);
@@ -195,6 +211,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
       const interactions = await crmRepo.getInteractions(currentActiveTenant.id);
       const playbooks = await crmRepo.getPlaybooks();
       const templates = await crmRepo.getTemplates();
+      const products = await crmRepo.getProducts(currentActiveTenant.id);
 
       set({
         activeTenant: currentActiveTenant,
@@ -209,6 +226,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
         interactions,
         playbooks,
         templates,
+        products,
       });
 
       syncLegacyLocalStorage(deals, stages);
@@ -277,7 +295,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const newDeal: Deal = {
       ...dealData,
-      id: `deal-${Date.now()}`,
+      id: createEntityId('deal'),
       tenantId: activeTenant.id,
       daysInStage: 0,
       calculatedProbability: baseProb,
@@ -305,7 +323,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const newAccount: Account = {
       ...accountData,
-      id: `acc-${Date.now()}`,
+      id: createEntityId('acc'),
       tenantId: activeTenant.id,
     };
 
@@ -330,7 +348,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const newContact: Contact = {
       ...contactData,
-      id: `cnt-${Date.now()}`,
+      id: createEntityId('cnt'),
       tenantId: activeTenant.id,
     };
 
@@ -360,7 +378,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const newTask: SalesTask = {
       ...taskData,
-      id: `task-${Date.now()}`,
+      id: createEntityId('task'),
       tenantId: activeTenant.id,
     };
 
@@ -385,7 +403,7 @@ export const useCrmStore = create<CrmState>((set, get) => ({
 
     const newInteraction: Interaction = {
       ...interactionData,
-      id: `int-${Date.now()}`,
+      id: createEntityId('int'),
       tenantId: activeTenant.id,
       createdAt: new Date().toISOString(),
     };
@@ -393,6 +411,36 @@ export const useCrmStore = create<CrmState>((set, get) => ({
     await crmRepo.saveInteraction(newInteraction);
     await get().refresh();
     return newInteraction;
+  },
+
+  deleteInteraction: async (id: string) => {
+    await crmRepo.deleteInteraction(id);
+    await get().refresh();
+  },
+
+  saveProduct: async (product: Product) => {
+    await crmRepo.saveProduct(product);
+    await get().refresh();
+  },
+
+  addProduct: async (productData) => {
+    const { activeTenant } = get();
+    if (!activeTenant) throw new Error('No hay empresa activa seleccionada');
+
+    const newProduct: Product = {
+      ...productData,
+      id: createEntityId('prd'),
+      tenantId: activeTenant.id,
+    };
+
+    await crmRepo.saveProduct(newProduct);
+    await get().refresh();
+    return newProduct;
+  },
+
+  deleteProduct: async (id: string) => {
+    await crmRepo.deleteProduct(id);
+    await get().refresh();
   },
 
   exportBackup: async () => {
