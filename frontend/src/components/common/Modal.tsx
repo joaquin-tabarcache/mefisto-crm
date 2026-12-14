@@ -44,7 +44,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] animate-overlay-in" />
         <DialogPrimitive.Content
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
@@ -54,7 +54,7 @@ export const Modal: React.FC<ModalProps> = ({
             }
           }}
           onEscapeKeyDown={() => onClose()}
-          className={`fixed left-[50%] top-[50%] z-50 grid w-full translate-x-[-50%] translate-y-[-50%] border border-[var(--line)] bg-[var(--card)] p-6 shadow-xl duration-200 rounded-2xl animate-in fade-in zoom-in-95 focus:outline-none text-[var(--ink)] max-h-[90vh] overflow-y-auto ${maxWidthClass}${
+          className={`fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] border border-[var(--line)] bg-[var(--card)] p-5 sm:p-6 shadow-xl rounded-lg animate-modal-in focus:outline-none text-[var(--ink)] max-h-[90vh] overflow-y-auto ${maxWidthClass}${
             panelClassName ? ` ${panelClassName}` : ''
           }`}
         >

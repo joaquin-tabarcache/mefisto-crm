@@ -7,6 +7,7 @@ import {
   getCachedBnaQuote,
   type BnaDollarQuote,
 } from '../../services/dolarBnaService';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { FunnelVelocityChart, GoalRadialChart } from '../common/CrmMotionCharts';
 import { toast } from '../ui/sonner';
 import {
@@ -117,156 +118,161 @@ export const TodayView: React.FC = () => {
 
   const forecast = getForecastSummary();
 
+  const animatedQuota = useAnimatedNumber(Math.round(forecast.totalTeamQuota));
+  const animatedForecast = useAnimatedNumber(Math.round(forecast.weightedForecast));
+  const animatedUrgentTasks = useAnimatedNumber(urgentOrOverdueTasks.length, { duration: 280 });
+  const animatedStalledDeals = useAnimatedNumber(stalledDeals.length, { duration: 280 });
+
   return (
-    <div className="flex-1 bg-[var(--paper)] text-[var(--ink)] p-4 lg:p-8 space-y-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Welcome greeting */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
+    <div className="flex-1 bg-[var(--paper)] text-[var(--ink)] px-4 lg:px-8 pt-4 lg:pt-5 pb-20 md:pb-8">
+      <div className="max-w-7xl mx-auto space-y-4">
+        {/* Compact Editorial Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[var(--line)] pb-3.5">
           <div>
-            <span className="text-xs font-medium text-[var(--muted)]">
-              Resumen de tu jornada comercial
-            </span>
-            <h1 className="text-2xl md:text-3xl font-bold font-display text-[var(--ink)] mt-0.5">
+            <h1 className="text-2xl md:text-[26px] font-bold font-display text-[var(--ink)] leading-tight">
               ¡Hola, {activeUser?.name || 'equipo'}!
             </h1>
-            <p className="text-sm text-[var(--muted)] mt-0.5 max-w-[68ch]">
+            <p className="text-xs sm:text-sm text-[var(--muted)] mt-0.5">
               Prioridades del día para {activeTenant?.name || 'la empresa'}.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Live BNA Official Dollar Badge */}
-            <div className="flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--line)] bg-[var(--card)] text-xs tabular-nums">
-              <DollarSign size={14} className="text-[#065F46] dark:text-[#6EE7B7]" />
-              <div>
-                <span className="text-[var(--muted)] font-medium mr-1.5">Dólar BNA Oficial:</span>
-                <strong className="font-display text-sm text-[var(--ink)]">
-                  Compra ${bnaQuote.compra} · Venta ${bnaQuote.venta}
-                </strong>
-              </div>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[var(--line)] bg-[var(--card)] text-xs tabular-nums">
+              <DollarSign size={13} className="text-[#065F46] dark:text-[#6EE7B7] shrink-0" aria-hidden="true" />
+              <span className="text-[var(--muted)] font-medium">BNA:</span>
+              <strong className="font-display text-sm text-[var(--ink)]">
+                C ${bnaQuote.compra} / V ${bnaQuote.venta}
+              </strong>
               <button
                 type="button"
                 onClick={() => void handleRefreshBna()}
                 disabled={isSyncingBna}
                 title={`Sincronizar con ${bnaQuote.sourceLabel}`}
                 aria-label="Sincronizar cotización del Banco Nación"
-                className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--blue)] transition cursor-pointer"
+                className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--blue)] btn-press cursor-pointer"
               >
                 <RefreshCw size={12} className={isSyncingBna ? 'animate-spin text-[var(--blue)]' : ''} />
               </button>
             </div>
 
             <button
+              type="button"
               onClick={() => navigate('/ventas')}
-              className="min-h-[42px] flex items-center gap-2 px-4 py-2 rounded-md bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white font-semibold text-sm transition cursor-pointer"
+              className="h-9 flex items-center gap-1.5 px-3.5 rounded-md bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white font-semibold text-xs sm:text-sm btn-press cursor-pointer"
             >
-              <TrendingUp size={16} />
-              <span>Ir al embudo de ventas</span>
+              <TrendingUp size={15} aria-hidden="true" />
+              <span>Ir al embudo</span>
             </button>
           </div>
         </div>
 
-        {/* Dismissible Onboarding Checklist for PyME teams */}
+        {/* Slim 1-line Dismissible Onboarding Strip */}
         {showOnboarding && (
-          <div className="p-4 rounded-lg border border-[var(--blue)]/30 bg-[var(--card)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--blue)]">
-                <Sparkles size={14} />
-                <span>Primeros pasos sugeridos para hoy</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ink)] pt-1">
-                <button
-                  type="button"
-                  onClick={() => navigate('/cuentas')}
-                  className="hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
-                >
-                  1. Revisar cuentas y contactos ({accounts.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/ventas')}
-                  className="hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
-                >
-                  2. Actualizar negocios en el tablero ({deals.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/guias')}
-                  className="hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
-                >
-                  3. Mandar seguimiento por WhatsApp con plantillas
-                </button>
-              </div>
+          <div className="px-3 py-2 rounded-md border border-[var(--line)] border-l-2 border-l-[var(--blue)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--blue)]">
+                <Sparkles size={13} aria-hidden="true" />
+                <span>Atajos rápidos:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate('/cuentas')}
+                className="text-[var(--ink)] hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+              >
+                Cuentas ({accounts.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/ventas')}
+                className="text-[var(--ink)] hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+              >
+                Embudo ({deals.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/catalogo')}
+                className="text-[var(--ink)] hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+              >
+                Catálogo ARS/USD
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/guias')}
+                className="text-[var(--ink)] hover:text-[var(--blue)] hover:underline font-medium cursor-pointer"
+              >
+                Plantillas WhatsApp
+              </button>
             </div>
             <button
               type="button"
               onClick={dismissOnboarding}
               aria-label="Ocultar guía de primeros pasos"
-              className="self-end md:self-center text-xs text-[var(--muted)] hover:text-[var(--ink)] flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--line)] cursor-pointer"
+              className="p-1 rounded text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] btn-press cursor-pointer"
             >
-              <X size={13} />
-              <span>Ocultar</span>
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         )}
 
-        {/* Cinta de Pulso Comercial (.ledger-strip) */}
-        <div className="ledger-strip rounded-md overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] tabular-nums">
-          <div className="p-4 flex flex-col justify-between">
+        {/* Compact Ledger Strip (.ledger-strip) */}
+        <div className="ledger-strip rounded-md overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] tabular-nums">
+          <div className="p-3.5 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Objetivo del mes</span>
-              <TrendingUp size={15} className="text-[var(--blue)]" />
+              <TrendingUp size={14} className="text-[var(--blue)]" aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-display text-[var(--ink)]">
-              {formatCurrency(forecast.totalTeamQuota)}
+            <div className="mt-1 text-2xl font-bold font-display text-[var(--ink)]">
+              {formatCurrency(animatedQuota)}
             </div>
-            <p className="text-xs text-[var(--muted)] mt-1">
+            <p className="text-[11px] text-[var(--muted)] mt-0.5">
               Cerrado: {formatCurrency(forecast.wonRevenue)} ({forecast.totalTeamQuota > 0 ? Math.round((forecast.wonRevenue / forecast.totalTeamQuota) * 100) : 0}%)
             </p>
           </div>
 
-          <div className="p-4 flex flex-col justify-between">
+          <div className="p-3.5 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Venta estimada</span>
-              <Clock size={15} className="text-[#065F46] dark:text-[#6EE7B7]" />
+              <Clock size={14} className="text-[#065F46] dark:text-[#6EE7B7]" aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-display text-[var(--blue)]">
-              {formatCurrency(forecast.weightedForecast)}
+            <div className="mt-1 text-2xl font-bold font-display text-[var(--blue)]">
+              {formatCurrency(animatedForecast)}
             </div>
-            <p className="text-xs text-[var(--muted)] mt-1">
+            <p className="text-[11px] text-[var(--muted)] mt-0.5">
               En {forecast.activeDealsCount} negocios activos
             </p>
           </div>
 
-          <div className="p-4 flex flex-col justify-between">
+          <div className="p-3.5 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Tareas para hoy</span>
-              <Calendar size={15} className="text-[#78350F] dark:text-[#FDE68A]" />
+              <Calendar size={14} className="text-[#78350F] dark:text-[#FDE68A]" aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-display text-[var(--ink)]">
-              {urgentOrOverdueTasks.length}
+            <div className="mt-1 text-2xl font-bold font-display text-[var(--ink)]">
+              {animatedUrgentTasks}
             </div>
-            <p className="text-xs text-[var(--muted)] mt-1">
+            <p className="text-[11px] text-[var(--muted)] mt-0.5">
               {pendingTasks.length} pendientes en total
             </p>
           </div>
 
-          <div className="p-4 flex flex-col justify-between">
+          <div className="p-3.5 flex flex-col justify-between">
             <div className="flex items-center justify-between text-xs text-[var(--muted)] font-medium">
               <span>Negocios frenados</span>
-              <AlertTriangle size={15} className="text-[#991B1B] dark:text-[#FCA5A5]" />
+              <AlertTriangle size={14} className="text-[#991B1B] dark:text-[#FCA5A5]" aria-hidden="true" />
             </div>
-            <div className="mt-2 text-2xl font-bold font-display text-[#991B1B] dark:text-[#FCA5A5]">
-              {stalledDeals.length}
+            <div className="mt-1 text-2xl font-bold font-display text-[#991B1B] dark:text-[#FCA5A5]">
+              {animatedStalledDeals}
             </div>
-            <p className="text-xs text-[var(--muted)] mt-1">
+            <p className="text-[11px] text-[var(--muted)] mt-0.5">
               Requieren contacto hoy
             </p>
           </div>
         </div>
 
         {/* Motion Graphics Charts: Goal Gauge & Funnel Velocity */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-card-enter">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <GoalRadialChart
             quota={forecast.totalTeamQuota}
             wonRevenue={forecast.wonRevenue}
@@ -281,28 +287,29 @@ export const TodayView: React.FC = () => {
           />
         </div>
 
-        {/* Action sections: Urgent Tasks & Stalled Deals */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Action Sections: Urgent Tasks & Stalled Deals (immediately visible on 1440x900) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Priority Tasks */}
-          <div className="border border-[var(--line)] rounded-md bg-[var(--card)] p-5 flex flex-col">
-            <div className="flex items-center justify-between mb-4">
+          <div className="border border-[var(--line)] rounded-md bg-[var(--card)] p-4 flex flex-col">
+            <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <CheckCircle2 size={18} className="text-[var(--blue)]" />
+                <CheckCircle2 size={16} className="text-[var(--blue)]" aria-hidden="true" />
                 <h2 className="text-base font-bold font-display text-[var(--ink)]">
                   Tareas para hoy y vencidas
                 </h2>
               </div>
               <button
+                type="button"
                 onClick={() => navigate('/tareas')}
                 className="text-xs font-semibold text-[var(--blue)] hover:underline cursor-pointer"
               >
-                Ver todas las tareas
+                Ver todas
               </button>
             </div>
 
             {urgentOrOverdueTasks.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border border-dashed border-[var(--line)] rounded-md">
-                <CheckCircle2 size={28} className="text-[#065F46] dark:text-[#6EE7B7] mb-2" />
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center border border-dashed border-[var(--line)] rounded-md">
+                <CheckCircle2 size={24} className="text-[#065F46] dark:text-[#6EE7B7] mb-1.5" aria-hidden="true" />
                 <p className="text-sm font-semibold text-[var(--ink)]">Estás al día</p>
                 <p className="text-xs text-[var(--muted)] mt-0.5">
                   No tenés tareas pendientes urgentes para hoy.
@@ -310,22 +317,24 @@ export const TodayView: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-2 flex-1">
-                {urgentOrOverdueTasks.slice(0, 5).map((task) => (
+                {urgentOrOverdueTasks.slice(0, 5).map((task, idx) => (
                   <div
                     key={task.id}
-                    className="flex items-center justify-between p-3 rounded border border-[var(--line)] hover:border-[var(--blue)]/50 hover:bg-[var(--subtle)] transition gap-3"
+                    style={{ '--stagger-index': idx } as React.CSSProperties}
+                    className="animate-stagger flex items-center justify-between p-2.5 rounded-md border border-[var(--line)] hover:border-[var(--blue)]/50 hover:bg-[var(--subtle)]/50 transition-[border-color,background-color] duration-150 gap-3"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <button
+                        type="button"
                         onClick={() => handleCompleteTaskWithUndo(task.id, task.title)}
                         aria-label={`Marcar tarea "${task.title}" como cumplida`}
-                        className="w-6 h-6 rounded border border-[var(--line)] hover:border-[#059669] flex items-center justify-center transition shrink-0 cursor-pointer"
+                        className="w-6 h-6 rounded border border-[var(--line)] hover:border-[#059669] flex items-center justify-center btn-press shrink-0 cursor-pointer"
                         title="Marcar como cumplida"
                       >
-                        <CheckCircle2 size={14} className="text-transparent hover:text-[#059669]" />
+                        <CheckCircle2 size={13} className="text-transparent hover:text-[#059669]" />
                       </button>
-                      <div>
-                        <p className="text-sm font-medium text-[var(--ink)] line-clamp-1">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[var(--ink)] truncate">
                           {task.title}
                         </p>
                         <p className="text-xs text-[var(--muted)] tabular-nums">
@@ -334,7 +343,7 @@ export const TodayView: React.FC = () => {
                       </div>
                     </div>
                     {task.priority === 'urgent' && (
-                      <span className="text-xs px-2 py-0.5 rounded badge-rose">
+                      <span className="text-[11px] px-2 py-0.5 rounded badge-rose font-semibold shrink-0">
                         Urgente
                       </span>
                     )}
@@ -345,15 +354,16 @@ export const TodayView: React.FC = () => {
           </div>
 
           {/* Stalled Deals */}
-          <div className="border border-[var(--line)] rounded-md bg-[var(--card)] p-5 flex flex-col">
-            <div className="flex items-center justify-between mb-4">
+          <div className="border border-[var(--line)] rounded-md bg-[var(--card)] p-4 flex flex-col">
+            <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <AlertTriangle size={18} className="text-[#78350F] dark:text-[#FDE68A]" />
+                <AlertTriangle size={16} className="text-[#78350F] dark:text-[#FDE68A]" aria-hidden="true" />
                 <h2 className="text-base font-bold font-display text-[var(--ink)]">
                   Negocios frenados que requieren contacto
                 </h2>
               </div>
               <button
+                type="button"
                 onClick={() => navigate('/ventas')}
                 className="text-xs font-semibold text-[var(--blue)] hover:underline cursor-pointer"
               >
@@ -362,8 +372,8 @@ export const TodayView: React.FC = () => {
             </div>
 
             {stalledDeals.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border border-dashed border-[var(--line)] rounded-md">
-                <CheckCircle2 size={28} className="text-[var(--blue)] mb-2" />
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center border border-dashed border-[var(--line)] rounded-md">
+                <CheckCircle2 size={24} className="text-[var(--blue)] mb-1.5" aria-hidden="true" />
                 <p className="text-sm font-semibold text-[var(--ink)]">Ningún negocio frenado</p>
                 <p className="text-xs text-[var(--muted)] mt-0.5">
                   El ritmo de tus ventas está dentro de los tiempos esperados.
@@ -371,7 +381,7 @@ export const TodayView: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-2 flex-1">
-                {stalledDeals.slice(0, 5).map((deal) => {
+                {stalledDeals.slice(0, 5).map((deal, idx) => {
                   const acc = accounts.find((a) => a.id === deal.accountId);
                   const stage = stages.find((s) => s.id === deal.stageId);
                   const dealContact = contacts.find((c) => c.accountId === deal.accountId);
@@ -379,17 +389,18 @@ export const TodayView: React.FC = () => {
                   return (
                     <div
                       key={deal.id}
-                      className="flex items-center justify-between p-3 rounded border border-[var(--line)] hover:border-[#D97706] transition gap-3"
+                      style={{ '--stagger-index': idx } as React.CSSProperties}
+                      className="animate-stagger flex items-center justify-between p-2.5 rounded-md border border-[var(--line)] hover:border-[#D97706] transition-colors duration-150 gap-3"
                     >
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--ink)] line-clamp-1">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[var(--ink)] truncate">
                           {deal.title}
                         </p>
-                        <p className="text-xs text-[var(--muted)] tabular-nums">
-                          {acc?.name || 'Cliente'} • {stage?.name} • {deal.daysInStage} días (máx: {stage?.slaDays})
+                        <p className="text-xs text-[var(--muted)] tabular-nums truncate">
+                          {acc?.name || 'Cliente'} — {stage?.name} ({deal.daysInStage}d / máx {stage?.slaDays}d)
                         </p>
-                        <p className="text-[11px] font-medium text-[var(--blue)] mt-0.5">
-                          Próximo paso sugerido: Escribir a {dealContact?.name.split(' ')[0] || 'contacto'} para destrabar {stage?.name.toLowerCase()}
+                        <p className="text-[11px] font-medium text-[var(--blue)] mt-0.5 truncate">
+                          Escribir a {dealContact?.name.split(' ')[0] || 'contacto'} para destrabar {stage?.name.toLowerCase()}
                         </p>
                       </div>
 
@@ -400,10 +411,10 @@ export const TodayView: React.FC = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Enviar WhatsApp a ${dealContact.name}`}
-                            className="px-2.5 py-1.5 rounded btn-whatsapp transition flex items-center gap-1 text-xs font-semibold"
+                            className="px-2.5 py-1.5 rounded-md btn-whatsapp flex items-center gap-1 text-xs font-semibold"
                             title={`Mandar WhatsApp a ${dealContact.name}`}
                           >
-                            <MessageCircle size={14} />
+                            <MessageCircle size={13} aria-hidden="true" />
                             <span className="hidden sm:inline">WhatsApp</span>
                           </a>
                         )}
@@ -424,4 +435,3 @@ export const TodayView: React.FC = () => {
 };
 
 export default TodayView;
-

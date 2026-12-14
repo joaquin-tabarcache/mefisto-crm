@@ -53,7 +53,6 @@ export const DealCard: React.FC<DealCardProps> = ({
   isOverlay = false,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [isHovered, setIsHovered] = useState(false);
   const [isNativeDragging, setIsNativeDragging] = useState(false);
 
   // @dnd-kit integration for pointer, touch, and keyboard accessibility
@@ -74,40 +73,44 @@ export const DealCard: React.FC<DealCardProps> = ({
 
   const isDragging = isNativeDragging || isDndDragging;
 
-  const getPriorityBadge = () => {
+  const priorityMeta = (() => {
     switch (deal.priority) {
       case 'high':
-        return (
-          <span className="text-xs px-2 py-0.5 rounded flex items-center gap-1.5 badge-rose">
-            <span className="w-1.5 h-1.5 rounded-full bg-current" />
-            Alta
-          </span>
-        );
+        return {
+          label: 'Alta',
+          dotClass: 'bg-[#DC2626] dark:bg-[#FCA5A5]',
+          textClass: 'text-[#991B1B] dark:text-[#FCA5A5] font-semibold',
+        };
       case 'medium':
-        return (
-          <span className="text-xs px-2 py-0.5 rounded flex items-center gap-1.5 badge-amber">
-            <span className="w-1.5 h-1.5 rounded-full bg-current" />
-            Media
-          </span>
-        );
+        return {
+          label: 'Media',
+          dotClass: 'bg-[#D97706] dark:bg-[#FDE68A]',
+          textClass: 'text-[#78350F] dark:text-[#FDE68A] font-medium',
+        };
       case 'low':
       default:
-        return (
-          <span className="text-xs font-medium text-[var(--ink)] bg-[var(--subtle)] border border-[var(--line)] px-2 py-0.5 rounded flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--muted)]" />
-            Baja
-          </span>
-        );
+        return {
+          label: 'Baja',
+          dotClass: 'bg-[var(--muted)]',
+          textClass: 'text-[var(--muted)] font-medium',
+        };
     }
-  };
+  })();
 
-  const getProbabilityTheme = (prob: number) => {
-    if (prob >= 75) return { text: 'text-[#065F46] dark:text-[#6EE7B7]', bg: 'bg-[#059669]' };
-    if (prob >= 40) return { text: 'text-[var(--blue)]', bg: 'bg-[var(--blue)]' };
-    return { text: 'text-[#78350F] dark:text-[#FDE68A]', bg: 'bg-[#D97706]' };
-  };
+  const probTheme =
+    deal.calculatedProbability >= 75
+      ? { text: 'text-[#065F46] dark:text-[#6EE7B7]', bg: 'bg-[#059669]' }
+      : deal.calculatedProbability >= 40
+      ? { text: 'text-[var(--blue)]', bg: 'bg-[var(--blue)]' }
+      : { text: 'text-[#78350F] dark:text-[#FDE68A]', bg: 'bg-[#D97706]' };
 
-  const probTheme = getProbabilityTheme(deal.calculatedProbability);
+  const nextStepCue = isStalled
+    ? `Reactivar por WhatsApp (${deal.daysInStage}d sin avance)`
+    : stage.winProbability >= 0.7
+    ? 'Confirmar firma u orden de compra'
+    : stage.winProbability >= 0.4
+    ? 'Repasar propuesta con quien decide'
+    : 'Agendar reunión de relevamiento';
 
   // Combine ref for native inspection and dnd-kit
   const handleRef = (node: HTMLDivElement | null) => {
@@ -124,9 +127,8 @@ export const DealCard: React.FC<DealCardProps> = ({
       aria-describedby={!isOverlay ? attributes['aria-describedby'] : undefined}
       {...(!isOverlay ? listeners : {})}
       onDragStart={(e) => {
-        // If triggered by a real mouse pointer in the browser, cancel native HTML5 drag ghost
-        // so @dnd-kit PointerSensor + DragOverlay handles the drag at 60fps without lag.
-        // Synthetic DragEvents from automated QA (isTrusted === false) run normally.
+        // Real mouse pointer uses @dnd-kit PointerSensor + DragOverlay at 60fps;
+        // synthetic DragEvents from automated QA run normally.
         if (e.nativeEvent.isTrusted) {
           e.preventDefault();
           return;
@@ -138,40 +140,39 @@ export const DealCard: React.FC<DealCardProps> = ({
         setIsNativeDragging(false);
         onDragEnd(e);
       }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       onClick={() => {
         if (!isDragging) onClick(deal);
       }}
-      className={`group relative bg-[var(--card)] border rounded-lg p-4 select-none ${
+      className={`group relative bg-[var(--card)] border rounded-md p-3.5 select-none ${
         isOverlay
-          ? 'cursor-grabbing border-[var(--blue)] ring-2 ring-[var(--blue)]/50 shadow-2xl rotate-[1deg] scale-[1.01] z-50 w-[308px]'
+          ? 'cursor-grabbing border-[var(--blue)] ring-1 ring-[var(--blue)]/40 shadow-lg rotate-[0.8deg] scale-[1.02] z-50 w-[276px]'
           : isDragging
-          ? 'opacity-30 border-2 border-dashed border-[var(--blue)] bg-[var(--blue)]/5 cursor-grabbing'
-          : isHovered
-          ? 'cursor-grab border-[var(--blue)] shadow-xs transition-colors duration-150'
+          ? 'opacity-30 border-dashed border-[var(--blue)] bg-[var(--blue)]/5 cursor-grabbing'
           : isStalled
-          ? 'cursor-grab border-[#F59E0B] bg-[var(--card)] transition-colors duration-150'
-          : 'cursor-grab border-[var(--line)] transition-colors duration-150'
+          ? 'cursor-grab border-[var(--line)] border-l-2 border-l-[#D97706] hover:border-[var(--blue)] hover:-translate-y-[1px] transition-[border-color,transform,box-shadow] duration-150'
+          : 'cursor-grab border-[var(--line)] hover:border-[var(--blue)] hover:-translate-y-[1px] transition-[border-color,transform,box-shadow] duration-150'
       }`}
     >
-      {/* Top Meta: Priority & SLA Alert */}
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-1.5">
-          {getPriorityBadge()}
+      {/* Top Meta: Quiet priority indicator + SLA warning only when stalled */}
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-2 min-w-0 text-[11px]">
+          <span className={`inline-flex items-center gap-1.5 shrink-0 ${priorityMeta.textClass}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${priorityMeta.dotClass}`} aria-hidden="true" />
+            {priorityMeta.label}
+          </span>
           {deal.tags && deal.tags.length > 0 && (
-            <span className="text-xs font-medium text-[var(--muted)] bg-[var(--subtle)] border border-[var(--line)] px-2 py-0.5 rounded truncate max-w-[120px]">
-              {deal.tags[0]}
+            <span className="text-[var(--muted)] truncate max-w-[115px]">
+              · {deal.tags[0]}
             </span>
           )}
         </div>
 
-        {/* SLA Status */}
+        {/* SLA Status: pill badge only when stalled, otherwise clean inline counter */}
         <div
-          className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded font-medium tabular-nums ${
+          className={`flex items-center gap-1 text-[11px] font-medium tabular-nums shrink-0 ${
             isStalled
-              ? 'badge-amber'
-              : 'text-[var(--muted)] bg-[var(--subtle)] border border-[var(--line)]'
+              ? 'px-1.5 py-0.5 rounded badge-amber font-semibold'
+              : 'text-[var(--muted)]'
           }`}
           title={
             isStalled
@@ -179,126 +180,125 @@ export const DealCard: React.FC<DealCardProps> = ({
               : `${pluralize(deal.daysInStage, 'día')} en esta etapa`
           }
         >
-          {isStalled ? <AlertTriangle size={12} className="shrink-0" /> : <Clock size={12} className="shrink-0" />}
+          {isStalled ? (
+            <AlertTriangle size={11} className="shrink-0" aria-hidden="true" />
+          ) : (
+            <Clock size={11} className="shrink-0 opacity-75" aria-hidden="true" />
+          )}
           <span>{deal.daysInStage}d</span>
         </div>
       </div>
 
-      {/* Title - Large, Clear, Highly Legible */}
-      <h3 className="font-semibold text-[15px] text-[var(--ink)] leading-snug group-hover:text-[var(--blue)] transition-colors line-clamp-2">
+      {/* Title */}
+      <h3 className="font-semibold text-sm text-[var(--ink)] leading-snug group-hover:text-[var(--blue)] transition-colors duration-150 line-clamp-2">
         {deal.title}
       </h3>
 
       {/* Account & Contact */}
-      <div className="mt-2.5 flex items-center justify-between text-xs text-[var(--muted)]">
-        <div className="flex items-center gap-1.5 truncate max-w-[190px]" title={account?.name}>
-          <Building size={13} className="shrink-0 text-[var(--muted)]" />
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
+        <div className="flex items-center gap-1.5 min-w-0" title={account?.name}>
+          <Building size={12} className="shrink-0 opacity-75" aria-hidden="true" />
           <span className="truncate font-medium">{account?.name || 'Cliente sin asignar'}</span>
         </div>
 
         {contact && (
-          <span className="text-xs text-[var(--blue)] font-medium truncate max-w-[110px]" title={contact.name}>
+          <span className="text-[11px] text-[var(--blue)] font-medium truncate max-w-[90px] shrink-0" title={contact.name}>
             {contact.name.split(' ')[0]}
           </span>
         )}
       </div>
 
-      {/* Próximo paso concreto para el vendedor */}
+      {/* Quiet 1-line Next Step cue (no boxed card-inside-a-card) */}
       {!isWon && !isLost && (
-        <div className="mt-2 px-2.5 py-1.5 rounded bg-[var(--subtle)] border border-[var(--line)]/70 text-[11px] text-[var(--ink)] flex items-center gap-1.5">
-          <span className="font-semibold text-[var(--muted)] shrink-0">Próximo paso:</span>
-          <span className="truncate font-medium">
-            {isStalled
-              ? `Reactivar por WhatsApp (${deal.daysInStage}d sin avance)`
-              : stage.winProbability >= 0.7
-              ? 'Confirmar firma / orden de compra'
-              : stage.winProbability >= 0.4
-              ? 'Repasar propuesta con quien decide'
-              : 'Agendar reunión de relevamiento'}
-          </span>
-        </div>
+        <p className="mt-2 text-[11px] text-[var(--muted)] truncate" title={nextStepCue}>
+          <span className="font-medium text-[var(--ink)]/75">Siguiente:</span> {nextStepCue}
+        </p>
       )}
 
       {/* Value & Probability */}
-      <div className="mt-3.5 pt-3 border-t border-[var(--line)] flex items-baseline justify-between">
-        <div>
-          <span className="text-[11px] text-[var(--muted)] block font-medium">Monto</span>
-          <span className="font-display text-lg font-bold text-[var(--ink)] tracking-tight tabular-nums">
-            {formatCurrency(deal.value, deal.currency || 'USD')}
-          </span>
-        </div>
+      <div className="mt-3 pt-2.5 border-t border-[var(--line)]/80 flex items-baseline justify-between gap-2 tabular-nums">
+        <span className="font-display text-lg font-bold text-[var(--ink)] tracking-tight leading-none">
+          {formatCurrency(deal.value, deal.currency || 'USD')}
+        </span>
 
-        <div className="text-right">
-          <span className="text-[11px] text-[var(--muted)] block font-medium">Chance de cierre</span>
-          <div className="flex items-center gap-1 justify-end font-semibold text-xs tabular-nums">
-            <TrendingUp size={13} className={probTheme.text} />
-            <span className={probTheme.text}>{deal.calculatedProbability}%</span>
-          </div>
+        <div className="flex items-center gap-1 font-semibold text-xs shrink-0">
+          <TrendingUp size={12} className={probTheme.text} aria-hidden="true" />
+          <span className={probTheme.text}>{deal.calculatedProbability}%</span>
         </div>
       </div>
 
-      {/* Probability Progress Bar */}
-      <div className="w-full bg-[var(--subtle)] h-1.5 rounded-full mt-2.5 overflow-hidden">
+      {/* Hairline Probability Bar */}
+      <div className="w-full bg-[var(--subtle)] h-1 rounded-xs mt-2 overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-300 ${probTheme.bg}`}
+          className={`h-full rounded-xs transition-[width] duration-300 ${probTheme.bg}`}
           style={{ width: `${deal.calculatedProbability}%` }}
         />
       </div>
 
-      {/* Footer: Owner Avatar, Drag Handle & Keyboard/Touch accessible actions */}
-      <div className="mt-3.5 pt-2.5 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 min-w-0" title={`Asignado a ${rep?.name || 'Sin asignar'}`}>
+      {/* Footer: Full rep name with zero truncation + floating hover quick-actions */}
+      <div className="relative mt-2.5 pt-2 border-t border-[var(--line)]/60 flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 min-w-0 flex-1" title={`Asignado a ${rep?.name || 'Sin asignar'}`}>
           <UserAvatar name={rep?.name || 'Vendedor'} avatar={rep?.avatar} size="sm" />
           <span className="text-[var(--muted)] font-medium truncate">
             {rep?.name?.split(' ')[0] || 'Vendedor'}
           </span>
         </div>
 
-        {/* Actions bar: View, Fast Advance, and "Mover a..." menu for mobile/touch */}
+        {/* Hover-reveal overlay strip: never steals layout width from rep name */}
         {!isOverlay && (
           <div
-            className="flex items-center gap-1 shrink-0"
             onPointerDown={(e) => e.stopPropagation()}
+            className="reveal-on-hover pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto absolute right-12 top-1/2 -translate-y-1/2 flex items-center gap-0.5 bg-[var(--card)] border border-[var(--line)] rounded-md px-1 py-0.5 shadow-xs z-10"
           >
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onClick(deal);
               }}
               title="Ver ficha"
               aria-label={`Ver ficha de ${deal.title}`}
-              className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium cursor-pointer"
+              className="flex items-center gap-1 text-[11px] text-[var(--muted)] hover:text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-0.5 rounded font-medium btn-press cursor-pointer"
             >
-              <Eye size={13} />
-              <span>Ver ficha</span>
+              <Eye size={12} aria-hidden="true" />
+              <span>Ficha</span>
             </button>
 
             {onAdvanceStage && !isWon && !isLost && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onAdvanceStage(deal);
                 }}
                 title="Avanzar etapa"
                 aria-label={`Avanzar ${deal.title} a la siguiente etapa`}
-                className="reveal-on-hover flex items-center gap-1 text-xs text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-1 rounded font-medium btn-press group/adv cursor-pointer"
+                className="flex items-center gap-0.5 text-[11px] text-[var(--blue)] hover:bg-[var(--blue)]/10 px-1.5 py-0.5 rounded font-semibold btn-press group/adv cursor-pointer"
               >
                 <span>Avanzar</span>
-                <ChevronRight size={13} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" />
+                <ChevronRight size={12} className="transition-transform duration-150 group-hover/adv:translate-x-0.5" aria-hidden="true" />
               </button>
             )}
+          </div>
+        )}
 
-            {/* Contextual "Mover a…" menu for mobile without dragging */}
+        {/* Always-accessible compact right controls (Move dropdown + Drag grip) */}
+        {!isOverlay && (
+          <div
+            className="flex items-center gap-0.5 shrink-0"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             {allStages.length > 0 && onMoveStage && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
+                    type="button"
                     onClick={(e) => e.stopPropagation()}
                     title="Mover a otra etapa"
                     aria-label={`Mover negocio ${deal.title} a otra etapa`}
-                    className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
+                    className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--ink)] btn-press cursor-pointer"
                   >
-                    <ArrowRightLeft size={13} />
+                    <ArrowRightLeft size={13} aria-hidden="true" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
@@ -332,9 +332,9 @@ export const DealCard: React.FC<DealCardProps> = ({
               onClick={(e) => e.stopPropagation()}
               title="Arrastrar o mover con teclado"
               aria-label={`Arrastrar negocio ${deal.title}`}
-              className="p-1 rounded text-[var(--muted)] opacity-60 hover:opacity-100 hover:bg-[var(--subtle)] transition-opacity duration-150 cursor-grab"
+              className="p-1 rounded text-[var(--muted)] opacity-55 hover:opacity-100 hover:bg-[var(--subtle)] transition-opacity duration-150 cursor-grab"
             >
-              <GripVertical size={14} aria-hidden="true" />
+              <GripVertical size={13} aria-hidden="true" />
             </button>
           </div>
         )}

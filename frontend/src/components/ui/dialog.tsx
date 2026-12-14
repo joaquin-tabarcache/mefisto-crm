@@ -20,7 +20,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity duration-200 animate-in fade-in',
+      'fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] animate-overlay-in',
       className
     )}
     {...props}
@@ -39,14 +39,14 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-[var(--line)] bg-[var(--card)] p-6 shadow-xl duration-200 rounded-2xl animate-in fade-in zoom-in-95 focus:outline-none text-[var(--ink)]',
+        'fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-[var(--line)] bg-[var(--card)] p-5 sm:p-6 shadow-xl rounded-lg animate-modal-in focus:outline-none text-[var(--ink)]',
         className
       )}
       {...props}
     >
       {children}
       {showClose && (
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1.5 text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] transition focus:outline-none cursor-pointer">
+        <DialogPrimitive.Close className="absolute right-3.5 top-3.5 rounded-md p-1.5 text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] btn-press focus:outline-none cursor-pointer">
           <X className="h-4 w-4" />
           <span className="sr-only">Cerrar</span>
         </DialogPrimitive.Close>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { crmStorage } from '../../services/storage';
 import { Deal, Stage, Account, User, Contact, Interaction } from '../../types/crm';
 import {
@@ -13,7 +13,8 @@ import {
   saveBnaQuote,
   type BnaDollarQuote,
 } from '../../services/dolarBnaService';
-import { ES_AR, pluralize } from '../../i18n/es-AR';
+import { ES_AR } from '../../i18n/es-AR';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { DealDetailModal } from './DealDetailModal';
 import { Modal } from '../common/Modal';
 import { UserAvatar } from '../common/UserAvatar';
@@ -50,6 +51,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -66,13 +68,15 @@ const kanbanCollisionDetection: CollisionDetection = (args) => {
 };
 
 export const PipelineView: React.FC = () => {
-  const [stages, setStages] = useState<Stage[]>([]);
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [interactions, setInteractions] = useState<Interaction[]>([]);
-  const [activeUser, setActiveUser] = useState<User | null>(null);
+  const [stages, setStages] = useState<Stage[]>(() => crmStorage.getStages());
+  const [deals, setDeals] = useState<Deal[]>(() => crmStorage.getDeals());
+  const [accounts, setAccounts] = useState<Account[]>(() => crmStorage.getAccounts());
+  const [users, setUsers] = useState<User[]>(() =>
+    crmStorage.getUsers().filter((u) => u.tenantId === crmStorage.getActiveTenant().id)
+  );
+  const [contacts, setContacts] = useState<Contact[]>(() => crmStorage.getContacts());
+  const [interactions, setInteractions] = useState<Interaction[]>(() => crmStorage.getInteractions());
+  const [activeUser, setActiveUser] = useState<User | null>(() => crmStorage.getActiveUser());
 
   // Reference exchange rate (ARS per 1 USD) & live BNA quote
   const [exchangeRate, setExchangeRate] = useState<number>(() => getStoredExchangeRate());
@@ -84,7 +88,12 @@ export const PipelineView: React.FC = () => {
   // View mode ("board" by default so Kanban columns are always rendered initially, or "list")
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [showAnalyticsChart, setShowAnalyticsChart] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const boardScrollRef = useRef<HTMLDivElement>(null);
+  const [scrollEdges, setScrollEdges] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: true,
+  });
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,8 +105,11 @@ export const PipelineView: React.FC = () => {
   const [activeDndDeal, setActiveDndDeal] = useState<Deal | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
 
-  // Modals & Detail
-  const [selectedDealForDetail, setSelectedDealForDetail] = useState<Deal | null>(null);
+  // Modals & Detail (read ?dealId= lazily on mount without synchronous setState in effect)
+  const [selectedDealForDetail, setSelectedDealForDetail] = useState<Deal | null>(() => {
+    const initialDealId = new URLSearchParams(window.location.search).get('dealId');
+    return initialDealId ? crmStorage.getDeals().find((d) => d.id === initialDealId) || null : null;
+  });
   const [isNewDealModalOpen, setIsNewDealModalOpen] = useState(false);
   const [lossReasonModalDeal, setLossReasonModalDeal] = useState<Deal | null>(null);
   const [lossReasonInput, setLossReasonInput] = useState('');
@@ -105,7 +117,7 @@ export const PipelineView: React.FC = () => {
   // New Deal Default Stage
   const [newDealStageId, setNewDealStageId] = useState('stg_prospeccion_calificada');
 
-  const refreshData = () => {
+  const refreshData = useCallback(() => {
     setStages(crmStorage.getStages());
     setDeals(crmStorage.getDeals());
     setAccounts(crmStorage.getAccounts());
@@ -113,10 +125,19 @@ export const PipelineView: React.FC = () => {
     setContacts(crmStorage.getContacts());
     setInteractions(crmStorage.getInteractions());
     setActiveUser(crmStorage.getActiveUser());
-  };
+  }, []);
+
+  const updateScrollEdges = useCallback(() => {
+    const el = boardScrollRef.current;
+    if (!el) return;
+    const canLeft = el.scrollLeft > 8;
+    const canRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 8;
+    setScrollEdges((prev) =>
+      prev.left === canLeft && prev.right === canRight ? prev : { left: canLeft, right: canRight }
+    );
+  }, []);
 
   useEffect(() => {
-    refreshData();
     const unsub = crmStorage.subscribe(refreshData);
 
     // Fetch live Official Dollar from Banco Nación Argentina on mount
@@ -147,21 +168,26 @@ export const PipelineView: React.FC = () => {
     };
     window.addEventListener('mefisto-open-deal', onOpenDealEvent);
 
-    // Also check current URL query parameter ?dealId=...
-    const urlParams = new URLSearchParams(window.location.search);
-    const initialDealId = urlParams.get('dealId');
-    if (initialDealId) {
-      const found = crmStorage.getDeals().find((d) => d.id === initialDealId);
-      if (found) setSelectedDealForDetail(found);
-    }
-
     return () => {
       mounted = false;
       unsub();
       window.removeEventListener('mefisto-bna-updated', onBnaEvent);
       window.removeEventListener('mefisto-open-deal', onOpenDealEvent);
     };
-  }, []);
+  }, [refreshData]);
+
+  useEffect(() => {
+    const el = boardScrollRef.current;
+    if (!el || viewMode !== 'board') return;
+    const frame = requestAnimationFrame(updateScrollEdges);
+    el.addEventListener('scroll', updateScrollEdges, { passive: true });
+    window.addEventListener('resize', updateScrollEdges);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('scroll', updateScrollEdges);
+      window.removeEventListener('resize', updateScrollEdges);
+    };
+  }, [viewMode, stages.length, updateScrollEdges]);
 
   const handleSyncBnaRate = async () => {
     setIsSyncingBna(true);
@@ -202,7 +228,7 @@ export const PipelineView: React.FC = () => {
 
   const scrollBoardHorizontally = (direction: 'left' | 'right') => {
     if (!boardScrollRef.current) return;
-    const offset = direction === 'right' ? 360 : -360;
+    const offset = direction === 'right' ? 312 : -312;
     boardScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
   };
 
@@ -348,8 +374,9 @@ export const PipelineView: React.FC = () => {
     setIsNewDealModalOpen(true);
   };
 
-  const hasActiveFilters =
-    repFilter !== 'all' || priorityFilter !== 'all' || searchQuery.trim().length > 0;
+  const activeFilterCount =
+    (repFilter !== 'all' ? 1 : 0) + (priorityFilter !== 'all' ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0 || searchQuery.trim().length > 0;
 
   const clearAllFilters = () => {
     setRepFilter('all');
@@ -382,32 +409,47 @@ export const PipelineView: React.FC = () => {
     return sum + usdVal * (stage ? stage.winProbability : 0.2);
   }, 0);
 
+  const animatedTotalPipeline = useAnimatedNumber(Math.round(totalPipeline));
+  const animatedWeightedPipeline = useAnimatedNumber(Math.round(weightedPipeline));
+
   const activeDndStage = activeDndDeal
     ? stages.find((s) => s.id === activeDndDeal.stageId) || stages[0]
     : undefined;
 
   return (
-    <div className="flex-1 flex flex-col p-4 lg:p-8 max-w-full mx-auto w-full">
-      {/* Top Bar: Headline & Libro Mayor Comercial (Signature focal piece) */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[var(--line)] max-w-7xl mx-auto w-full">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-semibold text-[var(--ink)] tracking-tight">
-            {ES_AR.pipeline.title}
-          </h1>
-          <p className="text-sm text-[var(--muted)] mt-1 max-w-[68ch]">
-            {ES_AR.pipeline.subtitle}
-          </p>
+    <div className="flex-1 flex flex-col px-3 sm:px-4 lg:px-8 pt-3.5 lg:pt-5 pb-20 md:pb-8 max-w-full mx-auto w-full">
+      {/* Top Bar: Compact Title + Ledger Strip + Primary CTA */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[var(--line)] max-w-7xl mx-auto w-full">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h1 className="text-xl sm:text-2xl lg:text-[26px] font-bold font-display text-[var(--ink)] leading-tight">
+              {ES_AR.pipeline.title}
+            </h1>
+            <p className="hidden sm:block text-xs sm:text-sm text-[var(--muted)] mt-0.5 max-w-[68ch]">
+              {ES_AR.pipeline.subtitle}
+            </p>
+          </div>
+
+          {/* Compact New Deal CTA visible inline on mobile 390px */}
+          <button
+            type="button"
+            onClick={() => setIsNewDealModalOpen(true)}
+            className="sm:hidden h-9 px-3 flex items-center gap-1.5 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white rounded-md text-xs font-semibold btn-press cursor-pointer shrink-0"
+          >
+            <Plus size={14} aria-hidden="true" />
+            <span>{ES_AR.pipeline.newDeal}</span>
+          </button>
         </div>
 
-        {/* Cinta de Pulso Comercial (.ledger-strip) + Acción primaria */}
-        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          <div className="ledger-strip rounded-md overflow-hidden flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)] w-full sm:w-auto">
-            {/* Live Official Dollar of Banco Nación Argentina (BNA) */}
-            <div className="px-4 py-2.5 flex flex-col justify-center">
+        {/* Cinta de Pulso Comercial (.ledger-strip) + Acción primaria desktop */}
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <div className="ledger-strip rounded-md overflow-hidden grid grid-cols-2 sm:flex sm:flex-row items-stretch divide-x divide-[var(--line)] w-full sm:w-auto tabular-nums">
+            {/* Live Official Dollar of Banco Nación Argentina (desktop inline; compact in filter bar on mobile) */}
+            <div className="hidden sm:flex px-3.5 py-2 flex-col justify-center">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] text-[var(--muted)] font-medium flex items-center gap-1">
-                  <DollarSign size={11} className="text-[#065F46] dark:text-[#6EE7B7]" />
-                  <span>Dólar Oficial BNA</span>
+                  <DollarSign size={11} className="text-[#065F46] dark:text-[#6EE7B7]" aria-hidden="true" />
+                  <span>Dólar BNA</span>
                 </span>
                 <button
                   type="button"
@@ -415,13 +457,13 @@ export const PipelineView: React.FC = () => {
                   disabled={isSyncingBna}
                   title={`Sincronizar cotización oficial del Banco Nación (${bnaQuote.sourceLabel})`}
                   aria-label="Sincronizar cotización oficial del Banco Nación"
-                  className="p-1 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--blue)] transition cursor-pointer disabled:opacity-50"
+                  className="p-0.5 rounded hover:bg-[var(--subtle)] text-[var(--muted)] hover:text-[var(--blue)] btn-press cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw size={11} className={isSyncingBna ? 'animate-spin text-[var(--blue)]' : ''} />
                 </button>
               </div>
               {isEditingRate ? (
-                <div className="flex items-center gap-1.5 mt-0.5">
+                <div className="flex items-center gap-1 mt-0.5">
                   <input
                     type="number"
                     value={rateDraft}
@@ -436,7 +478,7 @@ export const PipelineView: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className="flex items-baseline gap-2">
+                <div className="flex items-baseline gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -444,122 +486,149 @@ export const PipelineView: React.FC = () => {
                       setIsEditingRate(true);
                     }}
                     title="Clic para ajustar manualmente el tipo de cambio de referencia"
-                    className="text-left font-display text-base font-bold text-[var(--ink)] hover:text-[var(--blue)] transition cursor-pointer tabular-nums"
+                    className="text-left font-display text-base font-bold text-[var(--ink)] hover:text-[var(--blue)] transition-colors cursor-pointer"
                   >
                     {formatCurrency(exchangeRate, 'ARS')}
                   </button>
-                  <span className="text-[11px] text-[var(--muted)] tabular-nums">
-                    C: ${bnaQuote.compra} · V: ${bnaQuote.venta}
+                  <span className="text-[11px] text-[var(--muted)]">
+                    C ${bnaQuote.compra}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="px-4 py-2.5 flex flex-col justify-center">
-              <span className="text-xs text-[var(--muted)] font-medium">
-                {ES_AR.pipeline.activePipeline} ({pluralize(activeDeals.length, 'negocio')})
+            <div className="px-3 sm:px-3.5 py-2 flex flex-col justify-center">
+              <span className="text-[11px] text-[var(--muted)] font-medium truncate">
+                {ES_AR.pipeline.activePipeline} ({activeDeals.length})
               </span>
-              <span className="font-display text-xl font-bold text-[var(--ink)] tabular-nums">
-                {formatCurrency(totalPipeline, 'USD')}
+              <span className="font-display text-lg sm:text-xl font-bold text-[var(--ink)] leading-tight">
+                {formatCurrency(animatedTotalPipeline, 'USD')}
               </span>
             </div>
 
             <ActionTooltip label={ES_AR.pipeline.weightedForecastTooltip}>
               <div
-                className="px-4 py-2.5 flex flex-col justify-center bg-[var(--blue)]/5 cursor-help"
+                className="px-3 sm:px-3.5 py-2 flex flex-col justify-center bg-[var(--blue)]/5 cursor-help"
                 title={ES_AR.pipeline.weightedForecastTooltip}
               >
-                <span className="text-xs text-[var(--blue)] font-medium flex items-center gap-1">
+                <span className="text-[11px] text-[var(--blue)] font-medium flex items-center gap-1 truncate">
                   <span>{ES_AR.pipeline.weightedForecast}</span>
-                  <HelpCircle size={12} aria-hidden="true" />
+                  <HelpCircle size={11} aria-hidden="true" className="shrink-0" />
                 </span>
-                <span className="font-display text-xl font-bold text-[var(--blue)] tabular-nums">
-                  {formatCurrency(Math.round(weightedPipeline), 'USD')}
+                <span className="font-display text-lg sm:text-xl font-bold text-[var(--blue)] leading-tight">
+                  {formatCurrency(animatedWeightedPipeline, 'USD')}
                 </span>
               </div>
             </ActionTooltip>
           </div>
 
           <button
+            type="button"
             onClick={() => setIsNewDealModalOpen(true)}
-            className="w-full sm:w-auto justify-center min-h-[44px] flex items-center gap-2 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 py-2.5 rounded-md text-sm font-semibold transition active:scale-98 cursor-pointer"
+            className="hidden sm:flex h-10 items-center gap-1.5 bg-[var(--blue)] hover:bg-[var(--blue-ink)] text-white px-4 rounded-md text-sm font-semibold btn-press cursor-pointer shrink-0"
           >
-            <Plus size={16} />
-            {ES_AR.pipeline.newDeal}
+            <Plus size={15} aria-hidden="true" />
+            <span>{ES_AR.pipeline.newDeal}</span>
           </button>
         </div>
       </div>
 
-      {/* Filter Bar & View Toggle */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 py-4 border-b border-[var(--line)] max-w-7xl mx-auto w-full">
+      {/* Filter Bar & View Toggle (compact collapsible on mobile 390px) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 py-3 border-b border-[var(--line)] max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-72">
-            <Search size={15} className="absolute left-3.5 top-3 text-[var(--muted)]" />
+          <div className="relative flex-1 md:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
             <input
               type="text"
-              placeholder="Buscar por negocio o empresa..."
+              placeholder="Buscar negocio o empresa…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[var(--card)] border border-[var(--line)] rounded-lg pl-9 pr-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--blue)] focus:ring-1 focus:ring-[var(--blue)]"
+              className="w-full h-9 bg-[var(--card)] border border-[var(--line)] rounded-md pl-8.5 pr-3 text-xs sm:text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--blue)]"
             />
           </div>
 
-          {/* Board / List View Toggle */}
+          {/* Mobile collapsible filter drawer toggle */}
+          <button
+            type="button"
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            aria-expanded={showMobileFilters}
+            aria-label="Mostrar u ocultar filtros de vendedor y prioridad"
+            className={`md:hidden h-9 px-2.5 flex items-center gap-1.5 rounded-md border text-xs font-semibold btn-press cursor-pointer shrink-0 ${
+              showMobileFilters || activeFilterCount > 0
+                ? 'border-[var(--blue)] bg-[var(--blue)]/10 text-[var(--blue)]'
+                : 'border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'
+            }`}
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            <span>Filtros</span>
+            {activeFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-[var(--blue)] text-white text-[10px] leading-none tabular-nums">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {/* Board / List / Charts View Toggle */}
           <div
             role="group"
             aria-label="Cambiar vista del embudo"
-            className="flex items-center rounded-lg border border-[var(--line)] bg-[var(--card)] p-0.5 shrink-0"
+            className="flex items-center rounded-md border border-[var(--line)] bg-[var(--card)] p-0.5 shrink-0"
           >
             <button
               type="button"
               onClick={() => setViewMode('board')}
               aria-pressed={viewMode === 'board'}
               title="Vista de tablero por etapas"
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+              className={`flex items-center gap-1 px-2 py-1.5 rounded text-xs font-semibold btn-press cursor-pointer ${
                 viewMode === 'board'
                   ? 'bg-[var(--blue)] text-white'
                   : 'text-[var(--muted)] hover:text-[var(--ink)]'
               }`}
             >
-              <LayoutGrid size={13} />
-              <span>Tablero</span>
+              <LayoutGrid size={13} aria-hidden="true" />
+              <span className="hidden sm:inline">Tablero</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
               aria-pressed={viewMode === 'list'}
               title="Vista de lista compacta"
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+              className={`flex items-center gap-1 px-2 py-1.5 rounded text-xs font-semibold btn-press cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-[var(--blue)] text-white'
                   : 'text-[var(--muted)] hover:text-[var(--ink)]'
               }`}
             >
-              <List size={13} />
-              <span>Lista</span>
+              <List size={13} aria-hidden="true" />
+              <span className="hidden sm:inline">Lista</span>
             </button>
             <button
               type="button"
               onClick={() => setShowAnalyticsChart((prev) => !prev)}
               aria-pressed={showAnalyticsChart}
               title="Mostrar u ocultar gráficos del embudo y motivos de pérdida"
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer ${
+              className={`hidden sm:flex items-center gap-1 px-2 py-1.5 rounded text-xs font-semibold btn-press cursor-pointer ${
                 showAnalyticsChart
                   ? 'bg-[var(--ink)] text-[var(--paper)]'
                   : 'text-[var(--muted)] hover:text-[var(--ink)]'
               }`}
             >
-              <BarChart3 size={13} />
+              <BarChart3 size={13} aria-hidden="true" />
               <span>Gráficos</span>
             </button>
           </div>
         </div>
 
-        {/* Representative Filter Chips & Board Scroll Controls */}
-        <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto scrollbar-none">
+        {/* Representative Filter Chips & Priority (always visible md+, collapsible on mobile) */}
+        <div
+          className={`${
+            showMobileFilters ? 'flex' : 'hidden'
+          } md:flex flex-wrap md:flex-nowrap items-center gap-1.5 overflow-x-auto w-full md:w-auto scrollbar-none`}
+        >
           <button
+            type="button"
             onClick={() => setRepFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition shrink-0 cursor-pointer ${
+            className={`h-8 px-2.5 rounded-md text-xs font-medium btn-press shrink-0 cursor-pointer ${
               repFilter === 'all'
                 ? 'bg-[var(--ink)] text-[var(--paper)] font-semibold'
                 : 'bg-[var(--card)] border border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]'
@@ -574,14 +643,15 @@ export const PipelineView: React.FC = () => {
             return (
               <button
                 key={u.id}
+                type="button"
                 onClick={() => setRepFilter(u.id)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition shrink-0 border cursor-pointer ${
+                className={`h-8 flex items-center gap-1.5 px-2.5 rounded-md text-xs font-medium btn-press shrink-0 border cursor-pointer ${
                   isSelected
-                    ? 'bg-[var(--card)] border-[var(--blue)] text-[var(--blue)] font-semibold ring-1 ring-[var(--blue)]'
+                    ? 'bg-[var(--card)] border-[var(--blue)] text-[var(--blue)] font-semibold'
                     : 'bg-[var(--card)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--ink)]'
                 }`}
               >
-                <UserAvatar name={u.name} avatar={u.avatar} size="sm" className="w-5 h-5 text-[11px]" />
+                <UserAvatar name={u.name} avatar={u.avatar} size="sm" className="w-5 h-5 text-[10px]" />
                 <span>{u.name.split(' ')[0]}</span>
                 <span className="font-semibold tabular-nums">({count})</span>
               </button>
@@ -593,7 +663,7 @@ export const PipelineView: React.FC = () => {
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             aria-label="Filtrar por prioridad"
-            className="bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 rounded-lg text-xs text-[var(--ink)] focus:outline-none cursor-pointer shrink-0 ml-1"
+            className="h-8 bg-[var(--card)] border border-[var(--line)] px-2.5 rounded-md text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--blue)] cursor-pointer shrink-0"
           >
             <option value="all">Prioridad: Todas</option>
             <option value="high">Alta</option>
@@ -607,20 +677,22 @@ export const PipelineView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => scrollBoardHorizontally('left')}
+                disabled={!scrollEdges.left}
                 aria-label="Desplazar tablero a la izquierda"
                 title="Ver etapas anteriores"
-                className="p-1.5 rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] transition cursor-pointer"
+                className="h-8 w-8 flex items-center justify-center rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] btn-press cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
-                <ChevronLeft size={14} />
+                <ChevronLeft size={14} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => scrollBoardHorizontally('right')}
+                disabled={!scrollEdges.right}
                 aria-label="Desplazar tablero a la derecha"
                 title="Ver más etapas a la derecha"
-                className="p-1.5 rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] transition cursor-pointer"
+                className="h-8 w-8 flex items-center justify-center rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] btn-press cursor-pointer disabled:opacity-40 disabled:cursor-default"
               >
-                <ChevronRight size={14} />
+                <ChevronRight size={14} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -629,7 +701,7 @@ export const PipelineView: React.FC = () => {
 
       {/* Collapsible Motion Graphics Panel in PipelineView */}
       {showAnalyticsChart && (
-        <div className="max-w-7xl mx-auto w-full pt-5 grid grid-cols-1 lg:grid-cols-2 gap-6 animate-card-enter">
+        <div className="max-w-7xl mx-auto w-full pt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 animate-card-enter">
           <FunnelVelocityChart
             stages={stages}
             deals={filteredDeals}
@@ -645,8 +717,8 @@ export const PipelineView: React.FC = () => {
 
       {/* General Empty State when filters return 0 results */}
       {filteredDeals.length === 0 && hasActiveFilters && (
-        <div className="max-w-xl mx-auto my-6 p-6 rounded-xl border border-dashed border-[var(--line)] bg-[var(--card)] text-center space-y-3">
-          <p className="text-base font-semibold text-[var(--ink)]">
+        <div className="max-w-xl mx-auto my-6 p-5 rounded-md border border-dashed border-[var(--line)] bg-[var(--card)] text-center space-y-2.5">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             No encontramos negocios con estos filtros
           </p>
           <p className="text-xs text-[var(--muted)]">
@@ -655,9 +727,9 @@ export const PipelineView: React.FC = () => {
           <button
             type="button"
             onClick={clearAllFilters}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--blue)] text-white text-xs font-semibold hover:bg-[var(--blue-ink)] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--blue)] text-white text-xs font-semibold hover:bg-[var(--blue-ink)] btn-press cursor-pointer"
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={13} aria-hidden="true" />
             <span>Limpiar filtros</span>
           </button>
         </div>
@@ -665,8 +737,8 @@ export const PipelineView: React.FC = () => {
 
       {/* List View Mode */}
       {viewMode === 'list' ? (
-        <div className="max-w-7xl mx-auto w-full py-6">
-          <div className="bg-[var(--card)] border border-[var(--line)] rounded-lg overflow-hidden">
+        <div className="max-w-7xl mx-auto w-full py-4">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-md overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm tabular-nums">
                 <thead className="bg-[var(--paper)] border-b border-[var(--line)] text-xs font-semibold text-[var(--muted)]">
@@ -677,7 +749,7 @@ export const PipelineView: React.FC = () => {
                     <th className="py-3 px-4">Monto</th>
                     <th className="py-3 px-4">Chance</th>
                     <th className="py-3 px-4">Responsable</th>
-                    <th className="py-3 px-4 text-right">Días en etapa</th>
+                    <th className="py-3 px-4 text-right">Días</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
@@ -690,7 +762,7 @@ export const PipelineView: React.FC = () => {
                       <tr
                         key={deal.id}
                         onClick={() => setSelectedDealForDetail(deal)}
-                        className="hover:bg-[var(--subtle)] transition cursor-pointer"
+                        className="hover:bg-[var(--subtle)]/70 transition-colors duration-150 cursor-pointer"
                       >
                         <td className="py-3 px-4 font-semibold text-[var(--ink)]">{deal.title}</td>
                         <td className="py-3 px-4 text-xs text-[var(--muted)]">{acc?.name || 'Sin empresa'}</td>
@@ -709,7 +781,7 @@ export const PipelineView: React.FC = () => {
                           {rep?.name || 'Sin asignar'}
                         </td>
                         <td className="py-3 px-4 text-right">
-                          <span className={`text-xs px-2 py-0.5 rounded ${stalled ? 'badge-amber' : 'text-[var(--muted)]'}`}>
+                          <span className={`text-xs px-2 py-0.5 rounded ${stalled ? 'badge-amber font-semibold' : 'text-[var(--muted)]'}`}>
                             {deal.daysInStage}d
                           </span>
                         </td>
@@ -722,7 +794,7 @@ export const PipelineView: React.FC = () => {
           </div>
         </div>
       ) : (
-        /* Spacious Horizontally Scrollable Kanban Board with @dnd-kit + Portal DragOverlay */
+        /* Horizontally Scrollable Kanban Board with scroll-edge fade cues */
         <DndContext
           sensors={sensors}
           collisionDetection={kanbanCollisionDetection}
@@ -751,42 +823,58 @@ export const PipelineView: React.FC = () => {
             },
           }}
         >
-          <div ref={boardScrollRef} className="w-full overflow-x-auto py-6 pb-12 scrollbar-thin">
-            <div className="flex gap-4 min-w-max px-2">
-              {stages.map((stage) => {
-                const stageDeals = filteredDeals.filter((d) => d.stageId === stage.id);
+          <div className="relative max-w-[1440px] mx-auto w-full">
+            {/* Scroll-edge fade indicators */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none hidden md:block absolute inset-y-4 left-0 w-8 bg-gradient-to-r from-[var(--paper)] to-transparent z-10 transition-opacity duration-150 ${
+                scrollEdges.left ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none hidden md:block absolute inset-y-4 right-0 w-10 bg-gradient-to-l from-[var(--paper)] to-transparent z-10 transition-opacity duration-150 ${
+                scrollEdges.right ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
 
-                return (
-                  <StageColumn
-                    key={stage.id}
-                    stage={stage}
-                    stages={stages}
-                    stageDeals={stageDeals}
-                    accounts={accounts}
-                    users={users}
-                    contacts={contacts}
-                    exchangeRate={exchangeRate}
-                    nativeDragOverStageId={dragOverStageId}
-                    onNativeDragStart={handleDragStart}
-                    onNativeDragEnd={handleDragEnd}
-                    onNativeDragOver={handleDragOver}
-                    onNativeDragLeave={handleDragLeave}
-                    onNativeDrop={handleDrop}
-                    onSelectDeal={(d) => setSelectedDealForDetail(d)}
-                    onAdvanceStage={handleAdvanceToNextStage}
-                    onMoveStage={(d, targetStageId) => handleStageTransition(d, targetStageId)}
-                    onQuickAdd={openNewDealInStage}
-                  />
-                );
-              })}
+            <div ref={boardScrollRef} className="w-full overflow-x-auto py-4 pb-8">
+              <div className="flex gap-3.5 min-w-max">
+                {stages.map((stage) => {
+                  const stageDeals = filteredDeals.filter((d) => d.stageId === stage.id);
+
+                  return (
+                    <StageColumn
+                      key={stage.id}
+                      stage={stage}
+                      stages={stages}
+                      stageDeals={stageDeals}
+                      accounts={accounts}
+                      users={users}
+                      contacts={contacts}
+                      exchangeRate={exchangeRate}
+                      nativeDragOverStageId={dragOverStageId}
+                      onNativeDragStart={handleDragStart}
+                      onNativeDragEnd={handleDragEnd}
+                      onNativeDragOver={handleDragOver}
+                      onNativeDragLeave={handleDragLeave}
+                      onNativeDrop={handleDrop}
+                      onSelectDeal={(d) => setSelectedDealForDetail(d)}
+                      onAdvanceStage={handleAdvanceToNextStage}
+                      onMoveStage={(d, targetStageId) => handleStageTransition(d, targetStageId)}
+                      onQuickAdd={openNewDealInStage}
+                    />
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Floating Portal Card Preview: 60fps, never clipped by column overflow, zero CSS lag */}
+          {/* Floating Portal Card Preview: 60fps tactile physics */}
           <DragOverlay
             dropAnimation={{
-              duration: 160,
-              easing: 'cubic-bezier(0.2, 0, 0, 1)',
+              duration: 180,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             {activeDndDeal && activeDndStage ? (
@@ -807,7 +895,7 @@ export const PipelineView: React.FC = () => {
         </DndContext>
       )}
 
-      {/* Deal Detail Inspection Drawer / Modal */}
+      {/* Deal Detail Inspection Drawer / Modal (props preserved for Stream A contract) */}
       {selectedDealForDetail && (
         <DealDetailModal
           deal={selectedDealForDetail}
@@ -856,9 +944,9 @@ export const PipelineView: React.FC = () => {
         onClose={() => setLossReasonModalDeal(null)}
         labelledBy="loss-reason-title"
         maxWidthClass="max-w-sm"
-        panelClassName="p-6"
+        panelClassName="p-5 sm:p-6"
       >
-        <h3 id="loss-reason-title" className="text-base font-semibold text-rose-600 dark:text-rose-400">
+        <h3 id="loss-reason-title" className="text-base font-semibold text-[#991B1B] dark:text-[#FCA5A5]">
           Registrar motivo de pérdida
         </h3>
         <p className="text-xs text-[var(--muted)] mt-1">
@@ -877,10 +965,10 @@ export const PipelineView: React.FC = () => {
                 key={reasonChip}
                 type="button"
                 onClick={() => setLossReasonInput(reasonChip)}
-                className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-xs border btn-press cursor-pointer ${
                   lossReasonInput === reasonChip
-                    ? 'bg-rose-600 text-white border-rose-600 font-semibold'
-                    : 'bg-[var(--paper)] border-[var(--line)] text-[var(--ink)] hover:border-rose-400'
+                    ? 'bg-[#991B1B] text-white border-[#991B1B] font-semibold'
+                    : 'bg-[var(--paper)] border-[var(--line)] text-[var(--ink)] hover:border-[#991B1B]'
                 }`}
               >
                 {reasonChip}
@@ -893,20 +981,22 @@ export const PipelineView: React.FC = () => {
             placeholder="Ej. Precio, falta de presupuesto o competidor"
             value={lossReasonInput}
             onChange={(e) => setLossReasonInput(e.target.value)}
-            className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-lg p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-rose-500"
+            className="w-full bg-[var(--paper)] border border-[var(--line)] rounded-md p-2.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[#991B1B]"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 mt-4">
+        <div className="flex items-center justify-end gap-2 mt-4">
           <button
+            type="button"
             onClick={() => setLossReasonModalDeal(null)}
-            className="px-3 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+            className="px-3 py-1.5 rounded-md text-xs text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--subtle)] btn-press cursor-pointer"
           >
             Cancelar
           </button>
           <button
+            type="button"
             onClick={handleConfirmLoss}
-            className="px-4 py-2 bg-rose-600 text-white rounded-lg text-xs font-semibold hover:bg-rose-700 transition duration-150"
+            className="px-4 py-2 bg-[#991B1B] text-white rounded-md text-xs font-semibold hover:bg-[#7F1D1D] btn-press cursor-pointer"
           >
             Confirmar pérdida
           </button>
@@ -915,4 +1005,3 @@ export const PipelineView: React.FC = () => {
     </div>
   );
 };
-

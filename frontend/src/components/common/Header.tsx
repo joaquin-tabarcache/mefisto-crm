@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useCrmStore } from '../../store/crmStore';
-import { Building2, Moon, Sun, Database, HardDrive, Search } from 'lucide-react';
+import { Building2, Moon, Sun, Database, Search, ChevronDown, User } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
 import { BackupModal } from './BackupModal';
 import { GlobalCommandPalette } from './GlobalCommandPalette';
 import { ActionTooltip } from '../ui/tooltip';
+import { Popover, PopoverTrigger, PopoverContent } from '../ui/popover';
 
 interface HeaderProps {
   onTenantChange?: () => void;
@@ -14,6 +15,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) => {
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const {
     activeTenant,
@@ -50,83 +52,44 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
   if (!activeTenant || !activeUser) return null;
 
   const isDarkMode = theme === 'dark';
-  const isManager = activeUser.role === 'director' || activeUser.role === 'manager';
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[var(--paper)] border-b border-[var(--line)] px-4 lg:px-8 py-2.5 transition-colors duration-150">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-          {/* Identidad de marca e indicador de modo local */}
-          <div className="flex items-center gap-3.5 w-full md:w-auto justify-between md:justify-start">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded bg-[var(--blue)] text-white font-display font-bold text-lg flex items-center justify-center select-none">
-                M
-              </div>
-              <div className="flex flex-col">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-lg font-bold text-[var(--ink)] leading-none">
-                    Mefisto CRM
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]"
-                    title="Los datos se guardan de forma privada en el almacenamiento IndexedDB de este navegador"
-                  >
-                    <HardDrive size={11} className="text-[#065F46] dark:text-[#6EE7B7] shrink-0" />
-                    <span>Modo demo: los datos quedan en este navegador</span>
-                  </span>
-                </div>
-                <span className="text-xs text-[var(--muted)] font-normal mt-0.5">
-                  Gestión comercial para pymes
-                </span>
-              </div>
+      <header className="sticky top-0 z-40 h-14 bg-[var(--paper)] border-b border-[var(--line)] px-3 sm:px-4 lg:px-8 flex items-center">
+        <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
+          {/* Identidad de marca compacta */}
+          <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+            <div className="w-8 h-8 shrink-0 rounded-md bg-[var(--blue)] text-white font-display font-bold text-lg flex items-center justify-center select-none">
+              M
             </div>
-
-            <div className="md:hidden flex items-center gap-1.5">
-              <button
-                onClick={() => setIsCommandOpen(true)}
-                title="Búsqueda rápida (Ctrl+K)"
-                aria-label="Búsqueda rápida"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition"
-              >
-                <Search size={18} />
-              </button>
-              <button
-                onClick={toggleTheme}
-                title={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
-                aria-label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition"
-              >
-                {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
-              </button>
-              <button
-                onClick={() => setIsBackupOpen(true)}
-                title="Copia de seguridad y datos de ejemplo"
-                aria-label="Copia de seguridad y datos de ejemplo"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition"
-              >
-                <Database size={18} />
-              </button>
-            </div>
+            <span className="font-display text-lg font-bold tracking-tight text-[var(--ink)] leading-none whitespace-nowrap">
+              Mefisto CRM
+            </span>
           </div>
 
-          {/* Selector de Empresa, Rol ("Ver como") y Controles */}
-          <div className="flex flex-wrap items-center gap-2 md:gap-2.5 w-full md:w-auto justify-end">
-            {/* Búsqueda Global Ctrl+K */}
+          {/* Controles unificados en una sola fila (desktop 56px y móvil 56px) */}
+          <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
+            {/* Búsqueda rápida Ctrl+K (icono compacto en móvil, barra corta en desktop) */}
             <button
+              type="button"
               onClick={() => setIsCommandOpen(true)}
               title="Búsqueda rápida de negocios, clientes y secciones (Ctrl+K)"
-              className="hidden md:flex items-center gap-2 bg-[var(--card)] hover:bg-[var(--subtle)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-xs text-[var(--muted)] hover:text-[var(--ink)] transition cursor-pointer"
+              className="h-9 min-w-[36px] md:px-2.5 flex items-center justify-center gap-2 rounded-md border border-[var(--line)] bg-[var(--card)] hover:bg-[var(--subtle)] text-xs text-[var(--muted)] hover:text-[var(--ink)] btn-press cursor-pointer shrink-0"
             >
-              <Search size={14} className="text-[var(--blue)]" aria-hidden="true" />
-              <span>Buscar o ir a…</span>
-              <kbd className="px-1.5 py-0.5 text-[11px] font-semibold bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)] rounded">
+              <Search size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
+              <span className="sr-only md:hidden">Buscar</span>
+              <span className="hidden md:inline whitespace-nowrap">Buscar…</span>
+              <kbd
+                aria-hidden="true"
+                className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[11px] font-semibold bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)] rounded"
+              >
                 Ctrl K
               </kbd>
             </button>
 
-            {/* Selector de Empresa */}
-            <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-sm">
-              <Building2 size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
+            {/* Selector de Empresa (Desktop) */}
+            <div className="hidden md:flex items-center gap-1.5 h-9 px-2.5 rounded-md border border-[var(--line)] bg-[var(--card)] text-xs min-w-0">
+              <Building2 size={14} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
               <label htmlFor="tenant-select" className="sr-only">
                 Empresa activa
               </label>
@@ -134,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
                 id="tenant-select"
                 value={activeTenant.id}
                 onChange={(e) => void handleTenantSelect(e.target.value)}
-                className="bg-transparent text-[var(--ink)] font-semibold text-sm focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent text-[var(--ink)] font-semibold text-xs focus:outline-none cursor-pointer max-w-[155px] truncate"
                 title="Cambiar empresa"
               >
                 {tenants.map((t) => (
@@ -145,9 +108,8 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
               </select>
             </div>
 
-            {/* Selector "Ver como" (Rol / Usuario) */}
-            <div className="flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] px-3 py-1.5 min-h-[40px] rounded text-sm">
-              <span className="text-xs text-[var(--muted)] font-medium select-none">Ver como:</span>
+            {/* Selector de Usuario / Rol (Desktop — sin badge redundante) */}
+            <div className="hidden md:flex items-center gap-1.5 h-9 px-2.5 rounded-md border border-[var(--line)] bg-[var(--card)] text-xs min-w-0">
               <UserAvatar name={activeUser.name} avatar={activeUser.avatar} size="sm" />
               <label htmlFor="user-select" className="sr-only">
                 Ver como usuario
@@ -156,47 +118,128 @@ export const Header: React.FC<HeaderProps> = ({ onTenantChange, onUserChange }) 
                 id="user-select"
                 value={activeUser.id}
                 onChange={(e) => void handleUserSelect(e.target.value)}
-                className="bg-transparent text-[var(--ink)] font-medium text-sm focus:outline-none cursor-pointer"
-                title="Cambiar rol o usuario simulado"
+                className="bg-transparent text-[var(--ink)] font-medium text-xs focus:outline-none cursor-pointer max-w-[175px] truncate"
+                title="Cambiar usuario o rol simulado"
               >
                 {users.map((u) => (
                   <option key={u.id} value={u.id} className="bg-[var(--card)] text-[var(--ink)]">
-                    {u.name} — {u.role === 'director' || u.role === 'manager' ? 'Gerencia' : 'Ventas'}
+                    {u.name} · {u.role === 'director' || u.role === 'manager' ? 'Gerencia' : 'Ventas'}
                   </option>
                 ))}
               </select>
-              <span
-                className={`text-xs px-2 py-0.5 rounded font-semibold ${
-                  isManager ? 'badge-amber' : 'bg-[var(--subtle)] text-[var(--ink)] border border-[var(--line)]'
-                }`}
-              >
-                {isManager ? 'Gerencia' : 'Ventas'}
-              </span>
             </div>
 
-            {/* Controles de Tema y Respaldo / Datos de ejemplo */}
-            <div className="hidden md:flex items-center gap-1.5">
-              <ActionTooltip label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}>
-                <button
-                  onClick={toggleTheme}
-                  title={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
-                  aria-label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] transition duration-150 cursor-pointer"
-                >
-                  {isDarkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-                </button>
-              </ActionTooltip>
+            {/* Único botón de tema visible en móvil y desktop */}
+            <ActionTooltip label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
+                aria-label={isDarkMode ? 'Cambiar tema a modo claro' : 'Cambiar tema a modo oscuro'}
+                className="h-9 w-9 shrink-0 flex items-center justify-center rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] btn-press cursor-pointer"
+              >
+                {isDarkMode ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+              </button>
+            </ActionTooltip>
 
-              <ActionTooltip label="Respaldo JSON y restablecer datos de ejemplo">
+            {/* Botón Datos con punto de estado local discreto (Desktop) */}
+            <div className="hidden md:flex">
+              <ActionTooltip label="Modo demo local: los datos se guardan en este navegador · Exportar o restablecer JSON">
                 <button
+                  type="button"
                   onClick={() => setIsBackupOpen(true)}
-                  title="Datos y respaldo (JSON y datos de ejemplo)"
-                  className="min-h-[40px] px-2.5 flex items-center gap-1.5 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] transition duration-150 text-xs font-medium cursor-pointer"
+                  title="Datos locales y respaldo JSON"
+                  className="h-9 px-2.5 flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:border-[var(--blue)] hover:bg-[var(--subtle)] btn-press text-xs font-medium cursor-pointer shrink-0"
                 >
-                  <Database size={15} aria-hidden="true" className="text-[var(--blue)]" />
-                  <span>Datos y respaldo</span>
+                  <Database size={14} aria-hidden="true" className="text-[var(--blue)] shrink-0" />
+                  <span>Datos</span>
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[#059669] dark:bg-[#6EE7B7] shrink-0"
+                  />
                 </button>
               </ActionTooltip>
+            </div>
+
+            {/* Popover compacto de Empresa / Perfil / Datos (Solo móvil < md) */}
+            <div className="md:hidden">
+              <Popover open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Cambiar empresa, usuario y respaldo de datos"
+                    className="h-9 px-2 flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--subtle)] btn-press cursor-pointer shrink-0"
+                  >
+                    <User size={15} className="text-[var(--blue)] shrink-0" aria-hidden="true" />
+                    <ChevronDown size={13} className="text-[var(--muted)] shrink-0" aria-hidden="true" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" sideOffset={6} className="w-72 p-3.5 rounded-lg space-y-3">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="mobile-tenant-select"
+                      className="text-[11px] font-semibold text-[var(--muted)] flex items-center gap-1.5"
+                    >
+                      <Building2 size={12} className="text-[var(--blue)]" aria-hidden="true" />
+                      <span>Empresa activa</span>
+                    </label>
+                    <select
+                      id="mobile-tenant-select"
+                      value={activeTenant.id}
+                      onChange={(e) => void handleTenantSelect(e.target.value)}
+                      className="w-full h-9 px-2.5 rounded-md border border-[var(--line)] bg-[var(--paper)] text-xs font-semibold text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                    >
+                      {tenants.map((t) => (
+                        <option key={t.id} value={t.id} className="bg-[var(--card)] text-[var(--ink)]">
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="mobile-user-select"
+                      className="text-[11px] font-semibold text-[var(--muted)] block"
+                    >
+                      Ver como
+                    </label>
+                    <select
+                      id="mobile-user-select"
+                      value={activeUser.id}
+                      onChange={(e) => void handleUserSelect(e.target.value)}
+                      className="w-full h-9 px-2.5 rounded-md border border-[var(--line)] bg-[var(--paper)] text-xs font-medium text-[var(--ink)] focus:outline-none focus:border-[var(--blue)]"
+                    >
+                      {users.map((u) => (
+                        <option key={u.id} value={u.id} className="bg-[var(--card)] text-[var(--ink)]">
+                          {u.name} · {u.role === 'director' || u.role === 'manager' ? 'Gerencia' : 'Ventas'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-[var(--line)] flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rounded-full bg-[#059669] dark:bg-[#6EE7B7] shrink-0"
+                      />
+                      <span>Demo local</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        setIsBackupOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--line)] bg-[var(--paper)] hover:border-[var(--blue)] text-xs font-semibold text-[var(--ink)] btn-press cursor-pointer"
+                    >
+                      <Database size={13} className="text-[var(--blue)]" aria-hidden="true" />
+                      <span>Datos y respaldo</span>
+                    </button>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
         </div>

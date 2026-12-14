@@ -192,15 +192,41 @@
   }
 
   .animate-overlay-in {
-    animation: mefisto-overlay-in var(--motion-base) ease-out both;
+    animation: mefisto-overlay-in 140ms ease-out both;
   }
 
   .animate-modal-in {
-    animation: mefisto-modal-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: mefisto-modal-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-view-enter {
+    animation: mefisto-view-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-stagger {
+    animation: mefisto-card-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(min(var(--stagger-index, 0), 8) * 32ms);
   }
 
   .animate-pop {
     animation: mefisto-pop 180ms cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+  }
+
+  /* Indicador deslizante de pestaña activa */
+  .nav-tab-indicator {
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 140ms ease-out;
+  }
+
+  /* Ocultar barra de scroll nativa en tiras horizontales limpias */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 
   /* Presión táctil a 0ms: respuesta inmediata al tocar en celular o hacer clic */
@@ -209,7 +235,8 @@
     transition:
       transform var(--motion-fast) cubic-bezier(0.22, 1, 0.36, 1),
       background-color var(--motion-fast) ease-out,
-      border-color var(--motion-fast) ease-out;
+      border-color var(--motion-fast) ease-out,
+      color var(--motion-fast) ease-out;
   }
   .btn-press:active {
     transform: scale(0.98);
@@ -255,8 +282,13 @@
 }
 
 @keyframes mefisto-modal-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  from { opacity: 0; transform: translateY(5px) scale(0.985); }
   to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+@keyframes mefisto-view-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes mefisto-pop {
